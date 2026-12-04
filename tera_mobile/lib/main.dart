@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'constants/app_colors.dart';
 import 'models/app_state.dart';
+import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/unit_catalog_screen.dart';
 import 'widgets/app_dialogs.dart';
 
 void main() {
@@ -61,21 +63,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               // 0: Beranda
               HomeScreen(onSwitchTab: _switchTab),
 
-              // 1: Unit (Placeholder untuk modul katalog anggota tim)
-              _buildModulePlaceholder(
-                title: 'Katalog Unit & Perangkat',
-                subtitle:
-                    'Modul daftar lengkap Radio HT & Repeater siap sewa dari anggota tim.',
-                icon: Icons.cell_tower_rounded,
-              ),
+              // 1: Unit (Modul 3 — Katalog Unit & Perangkat)
+              UnitCatalogScreen(onSwitchTab: _switchTab),
 
-              // 2: Keranjang (Placeholder untuk modul keranjang anggota tim)
-              _buildModulePlaceholder(
-                title: 'Keranjang Sewa (${state.cartCount} Item)',
-                subtitle:
-                    'Modul pengelolaan item keranjang dan pengajuan RFQ dari anggota tim.',
-                icon: Icons.shopping_cart_outlined,
-              ),
+              // 2: Keranjang (Modul 3 — Keranjang Sewa & Form Pengajuan)
+              CartScreen(onSwitchTab: _switchTab),
 
               // 3: Angsuran (Placeholder untuk modul tagihan anggota tim)
               _buildModulePlaceholder(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../utils/currency_formatter.dart';
+import 'cart_models.dart';
+import 'unit_model.dart';
 
 enum NotificationType { offer, invoice, sla }
 
@@ -58,15 +61,67 @@ class AppState extends ChangeNotifier {
   String picEmail = 'jack.karabiner@karyanusantara.co.id';
   String picWhatsapp = '+62 812-9876-5432';
 
-  // --- Data Perusahaan ---
-  String companyName = 'PT Karya Nusantara Mandiri';
-  String companyNpwp = '01.234.567.8-901.000';
-  String companyAddress =
-      'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said Blok X-5 Kav. 13, Jakarta Selatan 12950';
-  String companyPhone = '(021) 5299-4400';
+  // --- Data Perusahaan (Multi-PT sesuai kontrak companyStore) ---
+  final List<CompanyEntity> companies = [
+    CompanyEntity(
+      idPelanggan: 'PLG-001',
+      namaPerusahaan: 'PT Karya Nusantara Mandiri',
+      npwp: '01.234.567.8-901.000',
+      telepon: '(021) 5299-4400',
+      alamat:
+          'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said Blok X-5 Kav. 13, Jakarta Selatan 12950',
+    ),
+    CompanyEntity(
+      idPelanggan: 'PLG-002',
+      namaPerusahaan: 'CV Nusantara Proyek Mandiri',
+      npwp: '',
+      telepon: '+62 812-9876-5432',
+      alamat: '',
+    ),
+  ];
 
-  // --- Badge & Keranjang ---
-  int cartCount = 2;
+  int _activeCompanyIndex = 0;
+
+  CompanyEntity get activeCompany => companies[_activeCompanyIndex];
+
+  // Getter kompatibel dengan seluruh layar Modul 2 (Home, Profil, Dialog)
+  String get companyName => activeCompany.namaPerusahaan;
+  String get companyNpwp => activeCompany.npwp;
+  String get companyAddress => activeCompany.alamat;
+  String get companyPhone => activeCompany.telepon;
+  List<String> get missingProfileFields => activeCompany.missingProfileFields;
+  bool get isProfileComplete => activeCompany.isProfileComplete;
+
+  // --- Katalog Unit, Wishlist, Keranjang & Pengajuan (Modul 3) ---
+  final List<UnitModel> catalogUnits = List<UnitModel>.unmodifiable(
+    defaultCatalogUnits,
+  );
+
+  final Set<String> wishlistUnitIds = {'unit-01', 'unit-03'};
+
+  final List<CartItem> cartItems = [
+    CartItem(unit: defaultCatalogUnits[0], quantity: 5), // CP1660 UHF x5
+    CartItem(unit: defaultCatalogUnits[2], quantity: 2), // RD988S UHF x2
+  ];
+
+  final List<RentalRequestRecord> submittedRequests = [];
+
+  int _rfqSequence = 5;
+
+  /// Jumlah model berbeda di keranjang (sinkron dengan badge Bottom Nav).
+  int get cartCount => cartItems.length;
+
+  /// Total keseluruhan unit fisik di keranjang.
+  int get totalCartUnits =>
+      cartItems.fold(0, (sum, item) => sum + item.quantity);
+
+  int get cartMonthlySubtotal =>
+      cartItems.fold(0, (sum, item) => sum + item.monthlySubtotal);
+
+  int get cartBuySubtotal =>
+      cartItems.fold(0, (sum, item) => sum + item.buySubtotal);
+
+  int get wishlistCount => wishlistUnitIds.length;
 
   // --- Data Notifikasi ---
   final List<NotificationItem> notifications = [
@@ -208,11 +263,41 @@ class AppState extends ChangeNotifier {
     required String address,
     required String phone,
   }) {
-    companyName = name;
-    companyNpwp = npwp;
-    companyAddress = address;
-    companyPhone = phone;
+    activeCompany.namaPerusahaan = name;
+    activeCompany.npwp = npwp;
+    activeCompany.alamat = address;
+    activeCompany.telepon = phone;
     notifyListeners();
+  }
+
+  void switchCompany(String idPelanggan) {
+    final idx = companies.indexWhere((c) => c.idPelanggan == idPelanggan);
+    if (idx != -1 && idx != _activeCompanyIndex) {
+      _activeCompanyIndex = idx;
+      notifyListeners();
+    }
+  }
+
+  CompanyEntity addCompany({
+    required String namaPerusahaan,
+    required String npwp,
+    required String telepon,
+    required String alamat,
+    bool setActive = true,
+  }) {
+    final entity = CompanyEntity(
+      idPelanggan: 'PLG-${(companies.length + 1).toString().padLeft(3, '0')}',
+      namaPerusahaan: namaPerusahaan,
+      npwp: npwp,
+      telepon: telepon,
+      alamat: alamat,
+    );
+    companies.add(entity);
+    if (setActive) {
+      _activeCompanyIndex = companies.length - 1;
+    }
+    notifyListeners();
+    return entity;
   }
 
   void markNotificationAsRead(String id) {
@@ -230,8 +315,230 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Kompatibel dengan aksi "Tambah Sewa" dari Beranda (Modul 2).
   void addToCart() {
-    cartCount++;
+    addUnitToCart(catalogUnits.first, quantity: 1);
+  }
+
+  int quantityInCart(String unitId) {
+    final idx = cartItems.indexWhere((item) => item.unit.id == unitId);
+    return idx == -1 ? 0 : cartItems[idx].quantity;
+  }
+
+  /// Menambahkan unit ke keranjang dengan validasi stok tersedia.
+  /// Mengembalikan `true` jika berhasil ditambah, `false` jika melebihi stok.
+  bool addUnitToCart(UnitModel unit, {int quantity = 1}) {
+    if (quantity <= 0 || unit.stock <= 0) return false;
+    final idx = cartItems.indexWhere((item) => item.unit.id == unit.id);
+    if (idx != -1) {
+      final currentQty = cartItems[idx].quantity;
+      if (currentQty >= unit.stock) return false;
+      final nextQty = (currentQty + quantity).clamp(1, unit.stock);
+      cartItems[idx].quantity = nextQty;
+    } else {
+      final safeQty = quantity.clamp(1, unit.stock);
+      cartItems.add(CartItem(unit: unit, quantity: safeQty));
+    }
+    notifyListeners();
+    return true;
+  }
+
+  /// Mengubah jumlah unit pada keranjang. Jika <= 0 item dihapus.
+  bool updateCartQuantity(String unitId, int newQuantity) {
+    final idx = cartItems.indexWhere((item) => item.unit.id == unitId);
+    if (idx == -1) return false;
+    final item = cartItems[idx];
+    if (newQuantity <= 0) {
+      cartItems.removeAt(idx);
+      notifyListeners();
+      return true;
+    }
+    if (newQuantity > item.unit.stock) return false;
+    item.quantity = newQuantity;
+    notifyListeners();
+    return true;
+  }
+
+  void removeFromCart(String unitId) {
+    final before = cartItems.length;
+    cartItems.removeWhere((item) => item.unit.id == unitId);
+    if (cartItems.length != before) {
+      notifyListeners();
+    }
+  }
+
+  void clearCart() {
+    if (cartItems.isEmpty) return;
+    cartItems.clear();
+    notifyListeners();
+  }
+
+  bool isWishlisted(String unitId) => wishlistUnitIds.contains(unitId);
+
+  bool toggleWishlist(String unitId) {
+    final added = wishlistUnitIds.add(unitId);
+    if (!added) {
+      wishlistUnitIds.remove(unitId);
+    }
+    notifyListeners();
+    return added;
+  }
+
+  /// Menyusun preview pesan WhatsApp resmi untuk dikirim ke Admin PT Utama Telekomindo.
+  String buildWhatsappPreview({
+    required TransactionScheme scheme,
+    required int durationMonths,
+    required String paymentPlan,
+    required String siteLocation,
+    required String technicalNotes,
+  }) {
+    final lines = <String>[
+      'Halo Admin PT Utama Telekomindo (TERA),',
+      'Saya ingin mengajukan permohonan *${scheme.title}*',
+      '',
+      '*Data Perusahaan:*',
+      '• Perusahaan: ${activeCompany.namaPerusahaan}',
+      '• NPWP: ${activeCompany.npwp.isEmpty ? "-" : activeCompany.npwp}',
+      '• PIC: $picName ($picWhatsapp)',
+      '',
+      '*Daftar Perangkat (${cartItems.length} Model / $totalCartUnits Unit):*',
+    ];
+
+    for (var i = 0; i < cartItems.length; i++) {
+      final item = cartItems[i];
+      final priceText = scheme == TransactionScheme.kontrakSewa
+          ? '${TeraFormatter.rupiah(item.monthlySubtotal)}/bln'
+          : TeraFormatter.rupiah(item.buySubtotal);
+      lines.add(
+        '${i + 1}. ${item.unit.name} (${item.unit.sku}) × ${item.quantity} unit — $priceText',
+      );
+    }
+
+    final estTotal = scheme == TransactionScheme.kontrakSewa
+        ? cartMonthlySubtotal * durationMonths
+        : cartBuySubtotal;
+
+    lines.addAll([
+      '',
+      '*Detail Skema & Site:*',
+      '• Skema: ${scheme.title}',
+      if (scheme == TransactionScheme.kontrakSewa)
+        '• Durasi Sewa: $durationMonths Bulan',
+      '• Skema Bayar: $paymentPlan',
+      '• Lokasi Site: ${siteLocation.trim().isEmpty ? "-" : siteLocation.trim()}',
+      if (technicalNotes.trim().isNotEmpty)
+        '• Catatan Teknis: ${technicalNotes.trim()}',
+      '• Estimasi Total: ${TeraFormatter.rupiah(estTotal)} (OTC ditentukan Admin)',
+      '',
+      'Mohon dibantu untuk pembuatan penawaran resmi. Terima kasih.',
+    ]);
+
+    return lines.join('\n');
+  }
+
+  /// Mengirim pengajuan sewa / beli lepas (`POST /pelanggan/permintaan`).
+  RentalRequestRecord submitRentalRequest({
+    required TransactionScheme scheme,
+    required int durationMonths,
+    required String paymentPlan,
+    required String siteLocation,
+    required String technicalNotes,
+  }) {
+    final now = DateTime.now();
+    final code = TeraFormatter.generateRfqCode(now, _rfqSequence++);
+    final snapshotItems = cartItems
+        .map((e) => CartItem(unit: e.unit, quantity: e.quantity))
+        .toList(growable: false);
+
+    final estimatedMonthly = scheme == TransactionScheme.kontrakSewa
+        ? cartMonthlySubtotal
+        : 0;
+    final estimatedTotal = scheme == TransactionScheme.kontrakSewa
+        ? cartMonthlySubtotal * durationMonths
+        : cartBuySubtotal;
+
+    final waMessage = buildWhatsappPreview(
+      scheme: scheme,
+      durationMonths: durationMonths,
+      paymentPlan: paymentPlan,
+      siteLocation: siteLocation,
+      technicalNotes: technicalNotes,
+    );
+
+    final record = RentalRequestRecord(
+      requestCode: code,
+      createdAt: now,
+      company: CompanyEntity(
+        idPelanggan: activeCompany.idPelanggan,
+        namaPerusahaan: activeCompany.namaPerusahaan,
+        npwp: activeCompany.npwp,
+        telepon: activeCompany.telepon,
+        alamat: activeCompany.alamat,
+      ),
+      scheme: scheme,
+      durationMonths: durationMonths,
+      paymentPlan: paymentPlan,
+      siteLocation: siteLocation.trim(),
+      technicalNotes: technicalNotes.trim(),
+      items: snapshotItems,
+      estimatedMonthly: estimatedMonthly,
+      estimatedTotal: estimatedTotal,
+      whatsappMessage: waMessage,
+    );
+
+    submittedRequests.insert(0, record);
+
+    final firstSummary = snapshotItems
+        .map((e) => '${e.quantity}x ${e.unit.name}')
+        .join(', ');
+
+    notifications.insert(
+      0,
+      NotificationItem(
+        id: 'notif-rfq-$_rfqSequence',
+        type: NotificationType.offer,
+        badgeTitle: 'Pengajuan Baru Terkirim',
+        title: 'Pengajuan ${scheme.title} $code',
+        summary:
+            'Pengajuan ${record.totalUnits} unit untuk ${record.siteLocation} telah masuk ke tahap verifikasi Admin.',
+        timeAgo: 'Baru saja',
+        docCode: code,
+        actionLabel: 'Pantau Kontrak',
+        isRead: false,
+        details: {
+          'No. Pengajuan': code,
+          'Perusahaan': record.company.namaPerusahaan,
+          'Skema': scheme.title,
+          'Perangkat': firstSummary,
+          'Lokasi Site': record.siteLocation,
+          if (scheme == TransactionScheme.kontrakSewa)
+            'Durasi Sewa': '$durationMonths Bulan',
+          'Skema Bayar': paymentPlan,
+          'Estimasi Total': TeraFormatter.rupiah(estimatedTotal),
+        },
+        note:
+            'Tim sales PT Utama Telekomindo akan meninjau kebutuhan frekuensi & biaya pemasangan awal (OTC) sebelum menerbitkan dokumen penawaran resmi.',
+      ),
+    );
+
+    cartItems.clear();
+    notifyListeners();
+    return record;
+  }
+
+  /// Reset data default keranjang & wishlist (berguna untuk pengujian).
+  void resetCatalogCartDefaults() {
+    _activeCompanyIndex = 0;
+    wishlistUnitIds
+      ..clear()
+      ..addAll({'unit-01', 'unit-03'});
+    cartItems
+      ..clear()
+      ..addAll([
+        CartItem(unit: defaultCatalogUnits[0], quantity: 5),
+        CartItem(unit: defaultCatalogUnits[2], quantity: 2),
+      ]);
+    submittedRequests.clear();
     notifyListeners();
   }
 }
