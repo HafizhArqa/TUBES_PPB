@@ -36,6 +36,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
     super.dispose();
   }
 
+  // Validasi form lalu simpan perubahan data PIC ke AppState
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     AppState.instance.updatePicInfo(
@@ -98,7 +99,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Nama Lengkap PIC
+                // Input nama lengkap PIC
                 _buildLabel('Nama Lengkap PIC *'),
                 _buildField(
                   controller: _nameCtrl,
@@ -110,7 +111,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Username
+                // Input username
                 _buildLabel(
                   'Username *',
                   helper: 'Tanpa spasi & huruf kecil',
@@ -131,7 +132,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Alamat Email PIC
+                // Input email PIC
                 _buildLabel('Alamat Email PIC *'),
                 _buildField(
                   controller: _emailCtrl,
@@ -153,7 +154,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Nomor WhatsApp PIC
+                // Input nomor WhatsApp PIC
                 _buildLabel('Nomor WhatsApp PIC *'),
                 _buildField(
                   controller: _whatsappCtrl,

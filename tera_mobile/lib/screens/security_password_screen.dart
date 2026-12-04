@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../widgets/app_dialogs.dart';
 
+// Halaman ubah kata sandi akun
 class SecurityPasswordScreen extends StatefulWidget {
   const SecurityPasswordScreen({super.key});
 
@@ -27,6 +28,7 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
     super.dispose();
   }
 
+  // Validasi input lalu simpan kata sandi baru dan kembali ke profil
   void _updatePassword() {
     if (!_formKey.currentState!.validate()) return;
     Navigator.pop(context);

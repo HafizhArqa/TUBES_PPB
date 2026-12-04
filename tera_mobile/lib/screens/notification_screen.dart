@@ -4,8 +4,7 @@ import '../models/app_state.dart';
 import '../widgets/app_dialogs.dart';
 import 'help_center_screen.dart';
 
-// 
-// FULL SCREEN NOTIFIKASI
+// Halaman daftar notifikasi
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -14,7 +13,7 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  // 0 = Semua, 1 = Belum Dibaca
+  // Tab aktif: 0 = Semua, 1 = Belum Dibaca
   int _selectedTab = 0;
 
   @override
@@ -29,7 +28,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ? state.notifications.where((n) => !n.isRead).toList()
             : state.notifications;
 
-        // Kelompokkan notifikasi berdasarkan tanggal (HARI INI, KEMARIN, MINGGU INI)
+        // Kelompokkan notifikasi berdasarkan waktu (Hari Ini, Kemarin, Minggu Ini)
         final Map<String, List<NotificationItem>> grouped = {};
         for (final item in filtered) {
           grouped.putIfAbsent(item.dateGroup, () => []).add(item);
@@ -72,7 +71,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ),
           body: Column(
             children: [
-              // Modern Segmented Pill Switcher (Semua | Belum Dibaca)
+              // Tab filter Semua / Belum Dibaca
               Container(
                 color: Colors.white,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -109,7 +108,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               ),
               const Divider(height: 1, color: AppColors.border),
 
-              // Notification List
+              // Daftar notifikasi (atau tampilan kosong kalau sudah dibaca semua)
               Expanded(
                 child: filtered.isEmpty
                     ? _buildEmptyState()
@@ -305,7 +304,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Category Icon Squircle
+              // Ikon kategori notifikasi + titik biru kalau belum dibaca
               Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -336,7 +335,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               ),
               const SizedBox(width: 13),
 
-              // Content
+              // Isi teks notifikasi
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,7 +396,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ),
                     const SizedBox(height: 11),
 
-                    // Action Row -> Membuka Detail Notifikasi
+                    // Tombol aksi di bawah notifikasi (buka detail)
                     Row(
                       children: [
                         if (item.type == NotificationType.invoice &&
@@ -457,9 +456,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 }
 
-// ============================================================================
-// FULL SCREEN DETAIL NOTIFIKASI
-// ============================================================================
+// Halaman detail notifikasi
 class NotificationDetailScreen extends StatelessWidget {
   final NotificationItem item;
 
@@ -489,7 +486,7 @@ class NotificationDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Summary Card
+            // Card ringkasan judul & status notifikasi
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -570,7 +567,7 @@ class NotificationDetailScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // Rincian Dokumen Card
+            // Card rincian data dokumen/tagihan
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -636,7 +633,7 @@ class NotificationDetailScreen extends StatelessWidget {
               ),
             ),
 
-            // Jika tipe SLA, tampilkan timeline pelacakan ala mobile app
+            // Khusus notifikasi SLA, tampilkan tahapan pengiriman unit
             if (item.type == NotificationType.sla) ...[
               const SizedBox(height: 14),
               _buildSlaTimelineCard(),
@@ -644,7 +641,7 @@ class NotificationDetailScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // Catatan Admin
+            // Kotak catatan tambahan dari admin
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),

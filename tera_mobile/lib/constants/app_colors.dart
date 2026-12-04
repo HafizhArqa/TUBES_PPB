@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Brand Colors (Konsisten dengan fitur anggota tim lain)
+  // Warna utama aplikasi
   static const Color navyDark = Color(0xFF0B1C38);
   static const Color navyMid = Color(0xFF152C52);
   static const Color primaryBlue = Color(0xFF1D63ED);
   static const Color primaryBlueDark = Color(0xFF154EC4);
   static const Color primaryBlueSoft = Color(0xFFEFF5FF);
 
-  // Clean Modern Surfaces
+  // Warna background & garis batas
   static const Color scaffoldBg = Color(0xFFF7F9FC);
   static const Color cardBg = Colors.white;
   static const Color border = Color(0xFFEDF1F7);
   static const Color divider = Color(0xFFF1F5F9);
 
-  // Semantic Colors
+  // Warna status (sukses, peringatan, bahaya)
   static const Color greenSuccess = Color(0xFF10B981);
   static const Color greenDark = Color(0xFF059669);
   static const Color greenSoft = Color(0xFFECFDF5);
@@ -26,12 +26,12 @@ class AppColors {
   static const Color redDanger = Color(0xFFEF4444);
   static const Color redSoft = Color(0xFFFEF2F2);
 
-  // Typography
+  // Warna teks
   static const Color textPrimary = Color(0xFF0F172A);
   static const Color textSecondary = Color(0xFF64748B);
   static const Color textMuted = Color(0xFF94A3B8);
 
-  // Ultra-clean Modern Soft Shadows
+  // Efek bayangan (shadow) buat card
   static List<BoxShadow> get cardShadow => [
         BoxShadow(
           color: const Color(0xFF0F172A).withValues(alpha: 0.04),

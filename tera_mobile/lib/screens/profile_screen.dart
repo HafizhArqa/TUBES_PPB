@@ -7,7 +7,7 @@ import 'edit_company_screen.dart';
 import 'security_password_screen.dart';
 import 'help_center_screen.dart';
 
-// FULL SCREEN PROFIL AKUN 
+// Halaman profil akun
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -77,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Modern Clean Profile Identity Card
+                // Card identitas akun & progress kelengkapan profil
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -90,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       Row(
                         children: [
-                          // Modern Squircle Avatar + Verified Dot
+                          // Avatar inisial + ikon centang terverifikasi
                           Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -192,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const Divider(height: 1, color: AppColors.divider),
                       const SizedBox(height: 12),
 
-                      // Slim Expandable B2B Progress Strip
+                      // Bar progress kelengkapan data (bisa diklik buat lihat detail)
                       InkWell(
                         onTap: () {
                           setState(() {
@@ -276,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 22),
 
-                // 2. Group Menu: AKUN & PERUSAHAAN
+                // Menu pengaturan akun & perusahaan
                 _buildSectionLabel('AKUN & PERUSAHAAN'),
                 _buildMenuGroup([
                   _buildMenuItem(
@@ -314,7 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 18),
 
-                // 3. Group Menu: KEAMANAN & LAYANAN
+                // Menu keamanan & bantuan
                 _buildSectionLabel('KEAMANAN & LAYANAN'),
                 _buildMenuGroup([
                   _buildMenuItem(
@@ -351,7 +351,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 20),
 
-                // 4. Clean Modern Logout Button
+                // Tombol keluar akun
                 SizedBox(
                   width: double.infinity,
                   height: 50,

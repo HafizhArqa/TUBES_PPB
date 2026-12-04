@@ -17,7 +17,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
   late final TextEditingController _addressCtrl;
   late final TextEditingController _phoneCtrl;
 
-  // Tap "Edit" di kanan atas untuk masuk mode edit kapan saja
+  // Status mode edit (awal tampil detail dulu, klik Edit di atas buat ubah)
   bool _isEditing = false;
 
   @override
@@ -155,7 +155,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
               children: [
-                // Compact Modern Status Pill Card
+                // Banner info status verifikasi / mode edit
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -220,7 +220,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
               ],
             ),
           ),
-          // Tombol Simpan Data Perusahaan SELALU aktif & bisa dipencet
+          // Tombol simpan data perusahaan di bagian bawah
           bottomNavigationBar: Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: const BoxDecoration(

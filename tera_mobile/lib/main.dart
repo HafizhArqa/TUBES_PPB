@@ -42,6 +42,7 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
 
+  // Pindah tab bottom navigation berdasarkan index
   void _switchTab(int index) {
     if (_currentIndex == index) return;
     setState(() => _currentIndex = index);
@@ -58,10 +59,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           body: IndexedStack(
             index: _currentIndex,
             children: [
-              // 0: Beranda
+              // Tab 0: Beranda
               HomeScreen(onSwitchTab: _switchTab),
 
-              // 1: Unit (Placeholder untuk modul katalog anggota tim)
+              // Tab 1: Unit (sementara placeholder, nunggu halaman katalog dari tim)
               _buildModulePlaceholder(
                 title: 'Katalog Unit & Perangkat',
                 subtitle:
@@ -69,7 +70,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 icon: Icons.cell_tower_rounded,
               ),
 
-              // 2: Keranjang (Placeholder untuk modul keranjang anggota tim)
+              // Tab 2: Keranjang (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Keranjang Sewa (${state.cartCount} Item)',
                 subtitle:
@@ -77,7 +78,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 icon: Icons.shopping_cart_outlined,
               ),
 
-              // 3: Angsuran (Placeholder untuk modul tagihan anggota tim)
+              // Tab 3: Angsuran (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Tagihan & Angsuran',
                 subtitle:
@@ -85,7 +86,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 icon: Icons.account_balance_wallet_outlined,
               ),
 
-              // 4: Riwayat (Placeholder untuk modul riwayat anggota tim)
+              // Tab 4: Riwayat (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Riwayat Kontrak & Transaksi',
                 subtitle:
@@ -100,6 +101,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Menu navigasi bawah (5 tab utama)
   Widget _buildBottomNavBar(AppState state) {
     return Container(
       decoration: const BoxDecoration(
@@ -146,6 +148,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Ikon keranjang + badge merah kalau jumlah item > 0
   Widget _buildCartNavIcon(int cartCount, {required bool active}) {
     return Stack(
       clipBehavior: Clip.none,
@@ -178,6 +181,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Tampilan sementara buat tab yang belum digabung
   Widget _buildModulePlaceholder({
     required String title,
     required String subtitle,

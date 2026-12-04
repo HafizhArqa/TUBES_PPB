@@ -31,7 +31,7 @@ class HelpCenterScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Sleek Modern Header Card (Tanpa slab navy kebesaran)
+            // Card info jam layanan dukungan
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(18),
@@ -150,7 +150,7 @@ class HelpCenterScreen extends StatelessWidget {
               ),
             ),
 
-            // 1. Card WhatsApp Admin
+            // Card kontak WhatsApp admin
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -321,7 +321,7 @@ class HelpCenterScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            // 2. Card Kirim Email
+            // Card kontak email admin
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -485,6 +485,7 @@ class HelpCenterScreen extends StatelessWidget {
     );
   }
 
+  // Bottom sheet form kirim email ke admin
   void _showComposeEmailSheet(BuildContext context) {
     final subjectCtrl = TextEditingController();
     final messageCtrl = TextEditingController();

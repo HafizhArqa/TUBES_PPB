@@ -66,10 +66,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Unified Seamless Modern Header (Navy -> Blue, tanpa box-inside-box!)
+                  // 1. Header atas (logo, sapaan, tombol katalog & keranjang)
                   _buildUnifiedModernHeader(context, state),
 
-                  // 2. Main Airy Body Content
+                  // 2. Grid 4 kartu ringkasan statistik
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
                     child: _buildStatGrid(),
@@ -77,17 +77,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 22),
 
-                  // 3. Interactive Promo Banner Carousel
+                  // 3. Banner promo yang bisa digeser
                   _buildPromoCarousel(context),
 
                   const SizedBox(height: 24),
 
-                  // 4. Perangkat Siap Sewa (Dengan Ilustrasi Vektor Modern)
+                  // 4. List horizontal perangkat siap sewa
                   _buildProductSection(context),
 
                   const SizedBox(height: 24),
 
-                  // 5. Kontrak & Pengajuan Terkini
+                  // 5. Daftar kontrak & pengajuan terbaru
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _buildContractSection(context),
@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 18),
 
-                  // 6. Clean Modern Help Card (Menuju Pusat Bantuan: WA & Email)
+                  // 6. Card pintasan ke pusat bantuan
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _buildCompactHelpStrip(context),
@@ -111,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- UNIFIED MODERN HEADER (Clean, Gen-Z, Tanpa Double-Box!) ---
+  // Bagian header utama beranda
   Widget _buildUnifiedModernHeader(BuildContext context, AppState state) {
     return Container(
       width: double.infinity,
@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Stack(
         children: [
-          // Soft ambient radial highlight (modern aesthetic)
+          // Efek cahaya gradasi di pojok kanan atas
           Positioned(
             top: -50,
             right: -40,
@@ -155,53 +155,53 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top Bar Row (Brand + Notif + Avatar)
+                  // Baris atas: logo TERA, tombol notifikasi, dan avatar profil
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
-                        ),
+                        width: 40,
+                        height: 40,
+                        padding: const EdgeInsets.all(6.5),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.14),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
-                        child: const Text(
-                          'TERA',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.0,
-                            color: Colors.white,
-                          ),
+                        child: Image.asset(
+                          'assets/images/tera_logo.png',
+                          fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 11),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'PORTAL KLIEN',
+                              'TERA',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                                height: 1.15,
                                 color: Colors.white,
                               ),
                             ),
+                            SizedBox(height: 1),
                             Text(
                               'PT Utama Telekomindo',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 color: Color(0xFFBFDBFE),
                               ),
                             ),
@@ -209,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
 
-                      // Bell Button -> Full Screen NotificationScreen
+                      // Tombol lonceng ke halaman notifikasi + badge belum dibaca
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -271,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(width: 10),
 
-                      // Avatar -> Full Screen ProfileScreen
+                      // Tombol inisial nama ke halaman profil
                       InkWell(
                         onTap: () {
                           Navigator.push(
@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 20),
 
-                  // Company + Active Status Pill
+                  // Info nama perusahaan dan status kontrak aktif
                   Row(
                     children: [
                       Flexible(
@@ -366,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 12),
 
-                  // Confident Greeting
+                  // Teks sapaan user
                   Text(
                     'Halo, ${state.picName}',
                     style: const TextStyle(
@@ -387,7 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 18),
 
-                  // Sleek Action Pills
+                  // Tombol aksi cepat ke katalog dan keranjang
                   Row(
                     children: [
                       Expanded(
@@ -456,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- BENTO 2x2 METRICS GRID ---
+  // Grid 2x2 ringkasan data
   Widget _buildStatGrid() {
     return Column(
       children: [
@@ -617,7 +617,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- INTERACTIVE PROMO CAROUSEL ---
+  // Carousel banner promo
   Widget _buildPromoCarousel(BuildContext context) {
     return Column(
       children: [
@@ -754,7 +754,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- PERANGKAT SIAP SEWA (Ilustrasi Vektor Modern) ---
+  // Section daftar perangkat siap sewa
   Widget _buildProductSection(BuildContext context) {
     final products = const [
       _ProductData(
@@ -855,7 +855,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Visual Stage dengan Ilustrasi Hardware Vektor
+          // Bagian atas card produk (ilustrasi perangkat + stok + merk)
           Container(
             height: 108,
             width: double.infinity,
@@ -912,7 +912,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Product Meta
+          // Info produk, harga, dan tombol detail
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(13),
@@ -994,6 +994,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Bottom sheet detail singkat produk & tombol tambah ke keranjang
   void _showProductQuickDetail(BuildContext context, _ProductData product) {
     showModalBottomSheet(
       context: context,
@@ -1157,7 +1158,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- KONTRAK & PENGAJUAN TERKINI ---
+  // Section kontrak dan pengajuan terbaru
   Widget _buildContractSection(BuildContext context) {
     final firstOfferNotif = AppState.instance.notifications.first;
 
@@ -1196,7 +1197,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Contract 1: AKTIF
+        // Card kontrak yang sedang aktif
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1393,7 +1394,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Contract 2: PENGAJUAN
+        // Card pengajuan sewa (RFQ)
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1566,7 +1567,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- COMPACT MODERN HELP STRIP ---
+  // Card bawah buat langsung ke halaman pusat bantuan
   Widget _buildCompactHelpStrip(BuildContext context) {
     return Material(
       color: Colors.white,

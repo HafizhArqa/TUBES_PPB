@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/app_state.dart';
 
-// 1. FLOATING TOP FLASH TOAST OVERLAY
+// Toast notifikasi melayang di atas layar (hilang otomatis 3 detik)
 
 void showFlashToast(
   BuildContext context,
@@ -107,7 +107,7 @@ void showFlashToast(
   });
 }
 
-// 2. LOGOUT CONFIRMATION DIALOG
+// Popup konfirmasi saat user mau keluar dari akun
 class LogoutConfirmDialog extends StatelessWidget {
   const LogoutConfirmDialog({super.key});
 

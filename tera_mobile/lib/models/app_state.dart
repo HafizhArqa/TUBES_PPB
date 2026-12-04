@@ -13,7 +13,7 @@ class NotificationItem {
   final String actionLabel;
   bool isRead;
 
-  // Detail fields for NotificationDetailScreen
+  // Data rincian yang muncul di halaman detail notifikasi
   final Map<String, String> details;
   final String note;
 
@@ -31,7 +31,7 @@ class NotificationItem {
     this.isRead = false,
   });
 
-  // Computed getter agar aman saat Hot Reload (tidak pernah null)
+  // Pengelompokan waktu otomatis buat header list notifikasi
   String get dateGroup {
     final t = timeAgo.toLowerCase();
     if (t.contains('m lalu') ||
@@ -48,27 +48,27 @@ class NotificationItem {
 }
 
 class AppState extends ChangeNotifier {
-  // Singleton instance agar state sinkron antara Beranda, Notifikasi, dan Profil
+  // Pakai singleton biar data di Beranda, Notifikasi, dan Profil sinkron
   static final AppState instance = AppState._internal();
   AppState._internal();
 
-  // --- Data PIC ---
+  // Data PIC
   String picName = 'Jack Karabiner';
   String username = 'jack.karabiner';
   String picEmail = 'jack.karabiner@karyanusantara.co.id';
   String picWhatsapp = '+62 812-9876-5432';
 
-  // --- Data Perusahaan ---
+  // Data perusahaan
   String companyName = 'PT Karya Nusantara Mandiri';
   String companyNpwp = '01.234.567.8-901.000';
   String companyAddress =
       'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said Blok X-5 Kav. 13, Jakarta Selatan 12950';
   String companyPhone = '(021) 5299-4400';
 
-  // --- Badge & Keranjang ---
+  // Jumlah item di keranjang
   int cartCount = 2;
 
-  // --- Data Notifikasi ---
+  // Daftar notifikasi dummy
   final List<NotificationItem> notifications = [
     NotificationItem(
       id: 'notif-1',
