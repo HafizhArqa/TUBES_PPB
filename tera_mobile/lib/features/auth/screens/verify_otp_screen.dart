@@ -172,7 +172,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                                   ),
                                   child: const Icon(
                                     Icons.verified_user_rounded,
-                                    color: TeraColors.primaryBlueDark,
+                                    color: TeraColors.navy,
                                     size: 28,
                                   ),
                                 ),

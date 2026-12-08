@@ -130,7 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TeraColors.primaryBlue,
+      backgroundColor: TeraColors.navy,
       body: SafeArea(
         bottom: false,
         child: Column(

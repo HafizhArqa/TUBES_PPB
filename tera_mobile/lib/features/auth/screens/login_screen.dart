@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TeraColors.primaryBlue,
+      backgroundColor: TeraColors.navy,
       body: SafeArea(
         bottom: false,
         child: Column(

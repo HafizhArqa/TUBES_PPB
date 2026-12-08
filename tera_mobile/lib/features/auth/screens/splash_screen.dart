@@ -54,7 +54,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TeraColors.primaryBlue,
+      backgroundColor: TeraColors.navy,
       body: Stack(
         children: [
           // Top-right subtle decorative circular outline arc
@@ -148,7 +148,7 @@ class _SplashScreenState extends State<SplashScreen>
                             'PT Utama Telekomindo',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFFBFDBFE),
+                              color: TeraColors.heroSubtitleAccent,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -158,7 +158,7 @@ class _SplashScreenState extends State<SplashScreen>
                             'Penyewaan Perangkat Radio &\nJaringan Enterprise',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.86),
+                              color: Colors.white.withValues(alpha: 0.85),
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                               height: 1.5,

@@ -61,7 +61,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TeraColors.primaryBlue,
+      backgroundColor: TeraColors.navy,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -121,7 +121,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                                             ),
                                             child: const Icon(
                                               Icons.vpn_key_rounded,
-                                              color: TeraColors.primaryBlue,
+                                              color: TeraColors.navy,
                                               size: 21,
                                             ),
                                           ),

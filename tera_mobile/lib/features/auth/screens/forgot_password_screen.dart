@@ -56,7 +56,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TeraColors.primaryBlue,
+      backgroundColor: TeraColors.navy,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -116,7 +116,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                             ),
                                             child: const Icon(
                                               Icons.lock_reset_rounded,
-                                              color: TeraColors.primaryBlue,
+                                              color: TeraColors.navy,
                                               size: 22,
                                             ),
                                           ),

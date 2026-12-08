@@ -25,15 +25,22 @@ class AuthPrimaryButton extends StatelessWidget {
       height: 52,
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: TeraColors.primaryBlue,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor:
-              TeraColors.primaryBlue.withValues(alpha: 0.65),
-          disabledForegroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(TeraRadius.button),
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return TeraColors.primaryBlue.withValues(alpha: 0.65);
+            }
+            if (states.contains(WidgetState.hovered)) {
+              return TeraColors.navy;
+            }
+            return TeraColors.primaryBlue;
+          }),
+          foregroundColor: WidgetStateProperty.all(Colors.white),
+          elevation: WidgetStateProperty.all(0),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(TeraRadius.button),
+            ),
           ),
         ),
         child: isLoading

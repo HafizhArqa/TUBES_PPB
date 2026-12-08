@@ -81,7 +81,7 @@ class AuthBlueHeader extends StatelessWidget {
     return ClipRect(
       child: Container(
         width: double.infinity,
-        color: TeraColors.primaryBlue,
+        color: TeraColors.navy,
         child: Stack(
           children: [
             // Subtle decorative circular outline arcs matching reference mockups
@@ -206,8 +206,8 @@ class AuthBlueHeader extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 companySubtitle!,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                style: const TextStyle(
+                                  color: TeraColors.heroSubtitleAccent,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -234,7 +234,7 @@ class AuthBlueHeader extends StatelessWidget {
                     subtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.86),
+                      color: Colors.white.withValues(alpha: 0.85),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w400,
                       height: 1.45,
@@ -288,14 +288,15 @@ class AuthWhiteBackHeader extends StatelessWidget {
                 children: const [
                   TeraLogoMark(
                     size: 38,
-                    backgroundColor: TeraColors.inputFill,
+                    backgroundColor: TeraColors.cardBg,
+                    borderColor: TeraColors.border,
                     borderRadius: 11,
                   ),
                   SizedBox(width: 10),
                   Text(
                     'TERA',
                     style: TextStyle(
-                      color: TeraColors.primaryBlue,
+                      color: TeraColors.navy,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.7,
