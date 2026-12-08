@@ -183,7 +183,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                             Text(
                               _isEditing
                                   ? 'Mode Edit Aktif'
-                                  : 'NPWP Terverifikasi DJP',
+                                  : 'NPWP Terverifikasi',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -281,7 +281,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
             icon: Icons.badge_outlined,
             label: 'Nomor NPWP Perusahaan (16 Digit)',
             value: state.companyNpwp,
-            badgeText: 'VALID DJP',
+            badgeText: 'VALID',
           ),
           const Divider(height: 24, color: AppColors.divider),
           _buildInfoRow(
@@ -415,7 +415,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Text(
-                  'VALID DJP',
+                  'VALID',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,

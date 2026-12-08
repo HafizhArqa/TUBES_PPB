@@ -145,7 +145,7 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
             child: ElevatedButton(
               onPressed: _updatePassword,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.navyDark,
+                backgroundColor: AppColors.primaryBlue,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(

@@ -39,38 +39,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 letterSpacing: -0.3,
               ),
             ),
-            actions: [
-              Container(
-                margin: const EdgeInsets.only(right: 16),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.greenSoft,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.verified_rounded,
-                      size: 13,
-                      color: AppColors.greenSuccess,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      '100%',
-                      style: TextStyle(
-                        color: AppColors.greenDark,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
@@ -162,25 +130,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryBlueSoft,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Text(
-                                    'Pelanggan Korporasi',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primaryBlue,
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),
@@ -284,7 +233,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconColor: AppColors.primaryBlue,
                     iconBg: AppColors.primaryBlueSoft,
                     title: 'Informasi Akun & PIC',
-                    subtitle: '${state.picName} • ${state.picWhatsapp}',
                     onTap: () {
                       Navigator.push(
                         context,
@@ -299,8 +247,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     iconColor: AppColors.primaryBlue,
                     iconBg: AppColors.primaryBlueSoft,
                     title: 'Profil Perusahaan & NPWP',
-                    subtitle: state.companyName,
-                    badgeText: 'Valid DJP',
                     onTap: () {
                       Navigator.push(
                         context,
@@ -319,10 +265,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _buildMenuGroup([
                   _buildMenuItem(
                     icon: Icons.shield_outlined,
-                    iconColor: AppColors.amberDark,
-                    iconBg: AppColors.amberSoft,
+                    iconColor: AppColors.primaryBlue,
+                    iconBg: AppColors.primaryBlueSoft,
                     title: 'Keamanan & Kata Sandi',
-                    subtitle: 'Perbarui kata sandi portal secara berkala',
                     onTap: () {
                       Navigator.push(
                         context,
@@ -334,10 +279,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   _buildMenuItem(
                     icon: Icons.headset_mic_outlined,
-                    iconColor: AppColors.greenDark,
-                    iconBg: AppColors.greenSoft,
+                    iconColor: AppColors.primaryBlue,
+                    iconBg: AppColors.primaryBlueSoft,
                     title: 'Pusat Bantuan TERA',
-                    subtitle: 'WhatsApp Hotline Admin & Kirim Email',
                     onTap: () {
                       Navigator.push(
                         context,
@@ -456,9 +400,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (i < items.length - 1)
                 const Divider(
                   height: 1,
-                  indent: 68,
+                  thickness: 1,
+                  indent: 16,
                   endIndent: 16,
-                  color: AppColors.divider,
+                  color: Color(0xFFD4DCE8),
                 ),
             ],
           );
@@ -472,7 +417,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required Color iconColor,
     required Color iconBg,
     required String title,
-    required String subtitle,
+    String? subtitle,
     required VoidCallback onTap,
     String? badgeText,
   }) {
@@ -532,16 +477,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                  if (subtitle != null && subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),

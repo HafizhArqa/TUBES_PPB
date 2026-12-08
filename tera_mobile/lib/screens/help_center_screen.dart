@@ -6,8 +6,8 @@ import '../widgets/app_dialogs.dart';
 class HelpCenterScreen extends StatelessWidget {
   const HelpCenterScreen({super.key});
 
-  static const String _waNumber = '0813-8154-1832';
-  static const String _emailAddress = 'terasppf@gmail.com';
+  static const String _waNumber = '+62 815-9507-569';
+  static const String _emailAddress = 'pt.utama@ymail.com';
 
   @override
   Widget build(BuildContext context) {
@@ -27,105 +27,167 @@ class HelpCenterScreen extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Card info jam layanan dukungan
+            // Card hero layanan dukungan pelanggan
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(18),
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF0F254A), Color(0xFF1E3A8A)],
+                  colors: [
+                    Color(0xFF0B1C38),
+                    Color(0xFF143C8A),
+                    Color(0xFF1D63ED),
+                  ],
+                  stops: [0.0, 0.55, 1.0],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: AppColors.cardShadow,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primaryBlue.withValues(alpha: 0.24),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.headset_mic_rounded,
-                          color: Colors.white,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  Positioned(
+                    right: -18,
+                    bottom: -22,
+                    child: Icon(
+                      Icons.support_agent_rounded,
+                      size: 132,
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Ada yang bisa kami bantu?',
-                              style: TextStyle(
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
                                 color: Colors.white,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: -0.25,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.14),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.support_agent_rounded,
+                                color: AppColors.primaryBlue,
+                                size: 25,
                               ),
                             ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Support PT Utama Telekomindo',
-                              style: TextStyle(
-                                color: Color(0xFFBFDBFE),
-                                fontSize: 12,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.circle,
+                                    size: 7,
+                                    color: Color(0xFF34D399),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Admin Online',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Hubungi admin melalui WhatsApp atau Email untuk bantuan teknis perangkat, penawaran, dan layanan pelanggan.',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.84),
-                      fontSize: 12.5,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.greenSuccess.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: Color(0xFF6EE7B7),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Ada yang bisa kami bantu?',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
                         ),
-                        SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            'Senin – Sabtu, 08.00 – 17.00 WIB',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Color(0xFFD1FAE5),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Support PT Utama Telekomindo',
+                          style: TextStyle(
+                            color: Color(0xFFBFDBFE),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Hubungi tim kami lewat WhatsApp atau Email untuk bantuan teknis perangkat, penawaran sewa, dan layanan pelanggan.',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.86),
+                            fontSize: 12.5,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 15,
+                                color: Color(0xFF6EE7B7),
+                              ),
+                              SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  'Senin – Sabtu • 08.00 – 17.00 WIB',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -133,6 +195,29 @@ class HelpCenterScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+
+            const SizedBox(height: 14),
+
+            // Highlight keunggulan layanan
+            Row(
+              children: [
+                Expanded(
+                  child: _buildServiceHighlight(
+                    icon: Icons.bolt_rounded,
+                    title: 'Respon Cepat',
+                    subtitle: 'Estimasi < 15 menit',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildServiceHighlight(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Support Teknis',
+                    subtitle: 'Garansi & SLA unit',
+                  ),
+                ),
+              ],
             ),
 
             const SizedBox(height: 20),
@@ -155,7 +240,7 @@ class HelpCenterScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.border),
                 boxShadow: AppColors.cardShadow,
               ),
@@ -168,12 +253,20 @@ class HelpCenterScreen extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.greenSoft,
-                          borderRadius: BorderRadius.circular(13),
+                          color: AppColors.greenSuccess,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  AppColors.greenSuccess.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: const Icon(
                           Icons.chat_rounded,
-                          color: AppColors.greenSuccess,
+                          color: Colors.white,
                           size: 22,
                         ),
                       ),
@@ -192,7 +285,7 @@ class HelpCenterScreen extends StatelessWidget {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Respon cepat bantuan teknis & sewa',
+                              'Konsultasi sewa, teknis unit & klaim SLA',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -223,7 +316,7 @@ class HelpCenterScreen extends StatelessWidget {
                               Icon(
                                 Icons.phone_outlined,
                                 size: 16,
-                                color: AppColors.textSecondary,
+                                color: AppColors.greenDark,
                               ),
                               SizedBox(width: 8),
                               Flexible(
@@ -246,7 +339,7 @@ class HelpCenterScreen extends StatelessWidget {
                           onTap: () {
                             Clipboard.setData(
                               ClipboardData(
-                                text: _waNumber.replaceAll('-', ''),
+                                text: _waNumber.replaceAll(RegExp(r'[\s-]'), ''),
                               ),
                             );
                             showFlashToast(
@@ -255,24 +348,28 @@ class HelpCenterScreen extends StatelessWidget {
                             );
                           },
                           borderRadius: BorderRadius.circular(8),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            child: Row(
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryBlueSoft,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
                               children: [
                                 Icon(
                                   Icons.copy_rounded,
-                                  size: 15,
+                                  size: 14,
                                   color: AppColors.primaryBlue,
                                 ),
                                 SizedBox(width: 4),
                                 Text(
                                   'Salin',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.primaryBlue,
                                   ),
                                 ),
@@ -326,7 +423,7 @@ class HelpCenterScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.border),
                 boxShadow: AppColors.cardShadow,
               ),
@@ -339,12 +436,20 @@ class HelpCenterScreen extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.primaryBlueSoft,
-                          borderRadius: BorderRadius.circular(13),
+                          color: AppColors.primaryBlue,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  AppColors.primaryBlue.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
                         child: const Icon(
                           Icons.mail_rounded,
-                          color: AppColors.primaryBlue,
+                          color: Colors.white,
                           size: 22,
                         ),
                       ),
@@ -354,7 +459,7 @@ class HelpCenterScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Email Keuangan & Administrasi',
+                              'Email Resmi & Administrasi',
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.bold,
@@ -363,7 +468,7 @@ class HelpCenterScreen extends StatelessWidget {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Faktur pajak, penawaran & dokumen B2B',
+                              'Penawaran harga, faktur & dokumen B2B',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -394,7 +499,7 @@ class HelpCenterScreen extends StatelessWidget {
                               Icon(
                                 Icons.alternate_email_rounded,
                                 size: 16,
-                                color: AppColors.textSecondary,
+                                color: AppColors.primaryBlue,
                               ),
                               SizedBox(width: 8),
                               Flexible(
@@ -424,24 +529,28 @@ class HelpCenterScreen extends StatelessWidget {
                             );
                           },
                           borderRadius: BorderRadius.circular(8),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            child: Row(
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryBlueSoft,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
                               children: [
                                 Icon(
                                   Icons.copy_rounded,
-                                  size: 15,
+                                  size: 14,
                                   color: AppColors.primaryBlue,
                                 ),
                                 SizedBox(width: 4),
                                 Text(
                                   'Salin',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.primaryBlue,
                                   ),
                                 ),
@@ -481,6 +590,62 @@ class HelpCenterScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildServiceHighlight({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.softShadow,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.primaryBlueSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.primaryBlue),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
