@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'constants/app_colors.dart';
+import 'models/catalog_cart_state.dart';
+import 'screens/cart_screen.dart';
+import 'screens/unit_catalog_screen.dart';
+import 'widgets/flash_toast.dart';
 import 'models/app_state.dart';
 import 'screens/home_screen.dart';
 import 'widgets/app_dialogs.dart';
@@ -32,6 +36,8 @@ class MyApp extends StatelessWidget {
   }
 }
 
+/// Shell 5 tab identik dengan branch `origin/marta` (Beranda, Unit, Keranjang, Angsuran, Riwayat).
+/// Di branch `hafizh`, tab default langsung dibuka ke Tab 1 (Unit) dan tab modul lain berupa placeholder ringan.
 class MainNavigationShell extends StatefulWidget {
   const MainNavigationShell({super.key});
 
@@ -40,6 +46,9 @@ class MainNavigationShell extends StatefulWidget {
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
+  // Default langsung ke tab 1 (Unit / Katalog) agar fitur Modul 3 langsung tampil saat dijalankan
+  int _currentIndex = 1;
+
   int _currentIndex = 0;
 
   // Pindah tab bottom navigation berdasarkan index
@@ -51,6 +60,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
+      listenable: CatalogCartState.instance,
+      builder: (context, _) {
+        final state = CatalogCartState.instance;
       listenable: AppState.instance,
       builder: (context, _) {
         final state = AppState.instance;
@@ -59,6 +71,21 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           body: IndexedStack(
             index: _currentIndex,
             children: [
+              // Tab 0: Beranda (placeholder — akan diisi HomeScreen dari branch marta saat merge)
+              _buildModulePlaceholder(
+                title: 'Beranda Pelanggan',
+                subtitle:
+                    'Halaman Beranda berasal dari branch marta dan akan tersambung otomatis saat merge.',
+                icon: Icons.home_rounded,
+              ),
+
+              // Tab 1: Unit (Modul 3 — Hafizh)
+              UnitCatalogScreen(onOpenCart: () => _switchTab(2)),
+
+              // Tab 2: Keranjang (Modul 3 — Hafizh)
+              CartScreen(onExploreCatalog: () => _switchTab(1)),
+
+              // Tab 3: Angsuran (placeholder — modul anggota tim lain)
               // Tab 0: Beranda
               HomeScreen(onSwitchTab: _switchTab),
 
@@ -86,6 +113,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                 icon: Icons.account_balance_wallet_outlined,
               ),
 
+              // Tab 4: Riwayat (placeholder — modul anggota tim lain)
               // Tab 4: Riwayat (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Riwayat Kontrak & Transaksi',
@@ -101,6 +129,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Menu navigasi bawah (5 tab utama identik branch marta)
+  Widget _buildBottomNavBar(CatalogCartState state) {
   // Menu navigasi bawah (5 tab utama)
   Widget _buildBottomNavBar(AppState state) {
     return Container(
@@ -148,6 +178,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Ikon keranjang + badge merah identik branch marta
   // Ikon keranjang + badge merah kalau jumlah item > 0
   Widget _buildCartNavIcon(int cartCount, {required bool active}) {
     return Stack(
@@ -181,6 +212,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     );
   }
 
+  // Tampilan placeholder ringan untuk tab modul anggota tim lain
   // Tampilan sementara buat tab yang belum digabung
   Widget _buildModulePlaceholder({
     required String title,
@@ -248,6 +280,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                   height: 44,
                   child: ElevatedButton(
                     onPressed: () {
+                      _switchTab(1);
+                      showFlashToast(context, 'Kembali ke Katalog Unit');
                       _switchTab(0);
                       showFlashToast(context, 'Kembali ke Beranda');
                     },
@@ -261,6 +295,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                       ),
                     ),
                     child: const Text(
+                      'Kembali ke Katalog Unit',
                       'Kembali ke Beranda',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
