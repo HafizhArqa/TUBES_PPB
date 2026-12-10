@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_models.dart';
@@ -217,7 +216,8 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
   Future<void> _openSlaClaimModal({int? contractId}) async {
     final active = _activeContracts;
     if (active.isEmpty) {
-      context.read<ToastStore>().showInfo(
+      ToastStore.showInfo(
+        context,
         'Klaim SLA hanya aktif untuk kontrak berstatus Aktif.',
       );
       return;
@@ -328,7 +328,8 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
     final hasActiveContract = _activeContracts.isNotEmpty;
 
     return Scaffold(
-      // Unified header matching Beranda (App name -> Account name -> Bell & Avatar right)
+      backgroundColor: TeraColors.pageBackground,
+      // Unified header matching Beranda (Avatar left -> TERA • Nama PT & Account -> Bell right)
       appBar: const RootTopAppBar(),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -504,11 +505,12 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                               for (var i = 0; i < filtered.length; i++) ...<Widget>[
                                 _HistoryContractCard(
                                   contract: filtered[i],
-                                  onDetailTap: () => context.push(
-                                    AppRoutes.contractDetailPath(
-                                      filtered[i].idRequest,
-                                    ),
-                                  ),
+                                  onDetailTap: () => Navigator.of(context)
+                                      .pushNamed(
+                                        AppRoutes.contractDetailPath(
+                                          filtered[i].idRequest,
+                                        ),
+                                      ),
                                   onHelpTap: () =>
                                       showPusatBantuanSheet(context),
                                   onClaimSlaTap: filtered[i].canClaimSla
@@ -1261,7 +1263,6 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
     setState(() => _isSubmitting = true);
 
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
     final navigator = Navigator.of(context, rootNavigator: true);
 
     try {
@@ -1273,11 +1274,19 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
       if (navigator.canPop()) {
         navigator.pop(saved);
       }
-      toastStore.showSuccess(
-        'Evaluasi kinerja PT Utama Telekomindo tersimpan (★ $_selectedRating/5).',
-      );
+      if (navigator.mounted) {
+        ToastStore.showSuccess(
+          navigator.context,
+          'Evaluasi kinerja PT Utama Telekomindo tersimpan (★ $_selectedRating/5).',
+        );
+      }
     } catch (_) {
-      toastStore.showError('Gagal menyimpan evaluasi kinerja.');
+      if (navigator.mounted) {
+        ToastStore.showError(
+          navigator.context,
+          'Gagal menyimpan evaluasi kinerja.',
+        );
+      }
       if (mounted) setState(() => _isSubmitting = false);
     }
   }

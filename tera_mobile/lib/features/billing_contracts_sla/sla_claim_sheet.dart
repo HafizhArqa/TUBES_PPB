@@ -10,6 +10,7 @@ import '../../core/state/badge_store.dart';
 import '../../core/state/company_store.dart';
 import '../../core/state/toast_store.dart';
 import '../../core/theme/tera_theme.dart';
+import '../../models/app_state.dart' show AppState;
 import '../../shared/components/bottom_sheet_frame.dart';
 import '../../shared/components/status_pill.dart';
 
@@ -115,7 +116,6 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
   }
 
   Future<void> _pickAttachment() async {
-    final toastStore = context.read<ToastStore>();
     setState(() => _fileError = null);
 
     try {
@@ -132,7 +132,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
       if (!_allowedExtensions.contains(ext)) {
         const msg = 'Format didukung: JPG, PNG, atau PDF.';
         setState(() => _fileError = msg);
-        toastStore.showError(msg);
+        ToastStore.showError(context, msg);
         return;
       }
 
@@ -141,7 +141,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
       if (fileSize != null && fileSize > _maxFileBytes) {
         const msg = 'Ukuran file melebihi batas 5 MB.';
         setState(() => _fileError = msg);
-        toastStore.showError(msg);
+        ToastStore.showError(context, msg);
         return;
       }
 
@@ -153,7 +153,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
       });
     } catch (_) {
       if (!mounted) return;
-      toastStore.showError('Tidak dapat membuka pemilih berkas.');
+      ToastStore.showError(context, 'Tidak dapat membuka pemilih berkas.');
     }
   }
 
@@ -198,7 +198,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
 
     final repo = context.read<TeraRepository>();
     final companyStore = context.read<CompanyStore>();
-    final toastStore = context.read<ToastStore>();
+    final rootNav = Navigator.of(context, rootNavigator: true);
     final navigator = Navigator.of(context);
     final companyId = companyStore.activePelanggan?.idPelanggan ?? 101;
     final (priority, categoryLabel) = _categoryOptions[_selectedCategoryIndex];
@@ -231,12 +231,21 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
       if (navigator.canPop()) {
         navigator.pop(true);
       }
-      toastStore.showSuccess('Tiket ${ticket.kodeTicket} berhasil dikirim.');
+      if (rootNav.mounted) {
+        ToastStore.showSuccess(
+          rootNav.context,
+          'Tiket ${ticket.kodeTicket} berhasil dikirim.',
+        );
+      }
     } on ApiException catch (e) {
-      toastStore.showError(e.message);
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, e.message);
+      }
       if (mounted) setState(() => _isSubmitting = false);
     } catch (_) {
-      toastStore.showError('Gagal mengirim tiket SLA.');
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, 'Gagal mengirim tiket SLA.');
+      }
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
@@ -282,7 +291,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
     final picName =
         context.watch<AuthStore>().user?.nama ??
         context.watch<CompanyStore>().activePelanggan?.picNama ??
-        'Jack Karabiner';
+        context.watch<AppState>().picName;
     final maxQty = _selectedItem?.qty ?? 99;
 
     return BottomSheetFrame(
@@ -922,7 +931,6 @@ class _SlaRatingDialogState extends State<SlaRatingDialog> {
     final repo = context.read<TeraRepository>();
     final companyStore = context.read<CompanyStore>();
     final badgeStore = context.read<BadgeStore>();
-    final toastStore = context.read<ToastStore>();
     final navigator = Navigator.of(context, rootNavigator: true);
     final companyId = companyStore.activePelanggan?.idPelanggan ?? 101;
 
@@ -945,14 +953,24 @@ class _SlaRatingDialogState extends State<SlaRatingDialog> {
       if (navigator.canPop()) {
         navigator.pop(true);
       }
-      toastStore.showSuccess(
-        'Tiket ${widget.ticket.kodeTicket} selesai (★ $_selectedRating/5).',
-      );
+      if (navigator.mounted) {
+        ToastStore.showSuccess(
+          navigator.context,
+          'Tiket ${widget.ticket.kodeTicket} selesai (★ $_selectedRating/5).',
+        );
+      }
     } on ApiException catch (e) {
-      toastStore.showError(e.message);
+      if (navigator.mounted) {
+        ToastStore.showError(navigator.context, e.message);
+      }
       if (mounted) setState(() => _isSubmitting = false);
     } catch (_) {
-      toastStore.showError('Gagal menyimpan rating SLA.');
+      if (navigator.mounted) {
+        ToastStore.showError(
+          navigator.context,
+          'Gagal menyimpan rating SLA.',
+        );
+      }
       if (mounted) setState(() => _isSubmitting = false);
     }
   }

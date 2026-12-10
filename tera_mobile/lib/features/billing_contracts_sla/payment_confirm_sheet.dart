@@ -117,7 +117,6 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
   }
 
   Future<void> _pickProofFile() async {
-    final toastStore = context.read<ToastStore>();
     setState(() => _fileError = null);
 
     try {
@@ -134,7 +133,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
       if (!_allowedExtensions.contains(ext)) {
         const msg = 'Gunakan format JPG, PNG, atau PDF.';
         setState(() => _fileError = msg);
-        toastStore.showError(msg);
+        ToastStore.showError(context, msg);
         return;
       }
 
@@ -144,7 +143,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
       if (fileSize != null && fileSize > _maxFileBytes) {
         const msg = 'Ukuran file melebihi batas 5 MB.';
         setState(() => _fileError = msg);
-        toastStore.showError(msg);
+        ToastStore.showError(context, msg);
         return;
       }
 
@@ -156,7 +155,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
       });
     } catch (_) {
       if (!mounted) return;
-      toastStore.showError('Tidak dapat membuka pemilih file.');
+      ToastStore.showError(context, 'Tidak dapat membuka pemilih file.');
     }
   }
 
@@ -193,7 +192,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
 
     final trfCode = _trfCodeController.text.trim().toUpperCase();
     if (!TrfCodeGenerator.isValid(trfCode)) {
-      context.read<ToastStore>().showError('Format kode TRF tidak valid.');
+      ToastStore.showError(context, 'Format kode TRF tidak valid.');
       return;
     }
 
@@ -203,7 +202,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
     final repo = context.read<TeraRepository>();
     final companyStore = context.read<CompanyStore>();
     final badgeStore = context.read<BadgeStore>();
-    final toastStore = context.read<ToastStore>();
+    final rootNav = Navigator.of(context, rootNavigator: true);
     final navigator = Navigator.of(context);
     final companyId = companyStore.activePelanggan?.idPelanggan ?? 101;
 
@@ -230,12 +229,18 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
       if (navigator.canPop()) {
         navigator.pop(true);
       }
-      toastStore.showSuccess('Bukti bayar $trfCode terkirim.');
+      if (rootNav.mounted) {
+        ToastStore.showSuccess(rootNav.context, 'Bukti bayar $trfCode terkirim.');
+      }
     } on ApiException catch (e) {
-      toastStore.showError(e.message);
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, e.message);
+      }
       if (mounted) setState(() => _isSubmitting = false);
     } catch (_) {
-      toastStore.showError('Gagal mengirim bukti transfer.');
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, 'Gagal mengirim bukti transfer.');
+      }
       if (mounted) setState(() => _isSubmitting = false);
     }
   }

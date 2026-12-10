@@ -1,6 +1,5 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_models.dart';
@@ -16,6 +15,7 @@ import '../../shared/components/bottom_sheet_frame.dart';
 import '../../shared/components/status_pill.dart';
 import '../../shared/overlays/help_sheet.dart';
 import '../../shared/widgets/detail_top_app_bar.dart';
+import 'payment_confirm_sheet.dart';
 import 'sla_claim_sheet.dart';
 
 /// Module 4 (Kuning) — Screen 13: Detail Tracking Kontrak (`/contracts/:id`).
@@ -128,7 +128,6 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
 
     final repo = context.read<TeraRepository>();
     final badgeStore = context.read<BadgeStore>();
-    final toastStore = context.read<ToastStore>();
 
     try {
       await repo.approveOffer(contract.idRequest);
@@ -143,13 +142,14 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
       await badgeStore.syncForCompany(contract.idPelanggan);
 
       if (!mounted) return;
-      toastStore.showSuccess(
+      ToastStore.showSuccess(
+        context,
         'Penawaran ${contract.nomorKontrak} disetujui. Lanjut ke tahap penerbitan Kontrak SPK.',
       );
       await _loadContractData();
     } on ApiException catch (e) {
       if (!mounted) return;
-      toastStore.showError(e.message);
+      ToastStore.showError(context, e.message);
     } finally {
       if (mounted) {
         setState(() => _isApprovingOffer = false);
@@ -166,7 +166,6 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
   Future<void> _pickAndUploadDocument(KontrakSewaDto contract) async {
     if (_isUploadingDoc) return;
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
 
     try {
       final file = await FilePicker.pickFile(
@@ -180,14 +179,14 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
           .toLowerCase()
           .trim();
       if (!_allowedDocExtensions.contains(ext)) {
-        toastStore.showError('Gunakan format PDF, JPG, atau PNG.');
+        ToastStore.showError(context, 'Gunakan format PDF, JPG, atau PNG.');
         return;
       }
 
       final fileSize = file.lengthSync() ?? await file.length();
       if (!mounted) return;
       if (fileSize != null && fileSize > _maxDocBytes) {
-        toastStore.showError('Ukuran file melebihi batas 5 MB.');
+        ToastStore.showError(context, 'Ukuran file melebihi batas 5 MB.');
         return;
       }
 
@@ -203,15 +202,15 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
         _contract = updated;
         _isUploadingDoc = false;
       });
-      toastStore.showSuccess('Dokumen ${file.name} berhasil diunggah.');
+      ToastStore.showSuccess(context, 'Dokumen ${file.name} berhasil diunggah.');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isUploadingDoc = false);
-      toastStore.showError(e.message);
+      ToastStore.showError(context, e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isUploadingDoc = false);
-      toastStore.showError('Tidak dapat membuka pemilih dokumen.');
+      ToastStore.showError(context, 'Tidak dapat membuka pemilih dokumen.');
     }
   }
 
@@ -219,7 +218,6 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
     if (_isUploadingDoc) return;
     setState(() => _isUploadingDoc = true);
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
     final cleanCode = contract.nomorKontrak.replaceAll('/', '_');
     final sampleName = 'Dokumen_${cleanCode}_Signed.pdf';
 
@@ -235,11 +233,14 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
         _contract = updated;
         _isUploadingDoc = false;
       });
-      toastStore.showSuccess('Dokumen $sampleName berhasil diunggah.');
+      ToastStore.showSuccess(
+        context,
+        'Dokumen $sampleName berhasil diunggah.',
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isUploadingDoc = false);
-      toastStore.showError(e.message);
+      ToastStore.showError(context, e.message);
     }
   }
 
@@ -247,7 +248,6 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
     if (_isUploadingDoc) return;
     setState(() => _isUploadingDoc = true);
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
 
     try {
       final updated = await repo.removeContractDocument(contract.idRequest);
@@ -256,17 +256,18 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
         _contract = updated;
         _isUploadingDoc = false;
       });
-      toastStore.showInfo('Dokumen unggahan berhasil dihapus.');
+      ToastStore.showInfo(context, 'Dokumen unggahan berhasil dihapus.');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isUploadingDoc = false);
-      toastStore.showError(e.message);
+      ToastStore.showError(context, e.message);
     }
   }
 
   Future<void> _openSlaClaim(KontrakSewaDto contract) async {
     if (!contract.canClaimSla) {
-      context.read<ToastStore>().showInfo(
+      ToastStore.showInfo(
+        context,
         'Klaim SLA hanya aktif untuk kontrak dengan status Aktif.',
       );
       return;
@@ -308,6 +309,7 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
     final activeCompany = context.watch<CompanyStore>().activePelanggan;
 
     return Scaffold(
+      backgroundColor: TeraColors.pageBackground,
       appBar: DetailTopAppBar(
         title: 'Detail Kontrak',
         subtitle: contract?.nomorKontrak ?? '#${widget.contractId}',
@@ -369,7 +371,17 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
                     ),
                     const SizedBox(height: 14),
                     ElevatedButton(
-                      onPressed: () => context.go(AppRoutes.history),
+                      onPressed: () {
+                        final nav = Navigator.of(context);
+                        if (nav.canPop()) {
+                          nav.pop();
+                        } else {
+                          nav.pushNamedAndRemoveUntil(
+                            AppRoutes.history,
+                            (_) => false,
+                          );
+                        }
+                      },
                       child: const Text('Kembali ke Riwayat'),
                     ),
                   ],
@@ -457,17 +469,25 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
                                     ),
                                     const SizedBox(height: 16),
 
-                                    // 5. Tagihan Angsuran Proyek (shortcut to /installments?payInvoiceId=...)
+                                    // 5. Tagihan Angsuran Proyek (direct payment sheet + view all)
                                     _ProjectInvoicesCard(
                                       invoices: _projectInvoices,
-                                      onPayInvoice: (inv) => context.go(
-                                        AppRoutes.installmentsPath(
-                                          status: 'unpaid',
-                                          payInvoiceId: inv.idInvoice,
-                                        ),
-                                      ),
+                                      onPayInvoice: (inv) async {
+                                        final paid =
+                                            await showPaymentConfirmSheet(
+                                              context,
+                                              invoice: inv,
+                                            );
+                                        if (paid == true && mounted) {
+                                          await _loadContractData();
+                                        }
+                                      },
                                       onViewAllInvoices: () =>
-                                          context.go(AppRoutes.installments),
+                                          Navigator.of(context)
+                                              .pushNamedAndRemoveUntil(
+                                                AppRoutes.installments,
+                                                (_) => false,
+                                              ),
                                     ),
                                     const SizedBox(height: 16),
 
@@ -1965,7 +1985,7 @@ class _ExtendContractBottomSheetState
     setState(() => _isSubmitting = true);
 
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
+    final rootNav = Navigator.of(context, rootNavigator: true);
     final navigator = Navigator.of(context);
 
     try {
@@ -1977,11 +1997,16 @@ class _ExtendContractBottomSheetState
       if (navigator.canPop()) {
         navigator.pop(true);
       }
-      toastStore.showSuccess(
-        'Pengajuan perpanjangan +$_selectedMonths bulan berhasil dikirim.',
-      );
+      if (rootNav.mounted) {
+        ToastStore.showSuccess(
+          rootNav.context,
+          'Pengajuan perpanjangan +$_selectedMonths bulan berhasil dikirim.',
+        );
+      }
     } on ApiException catch (e) {
-      toastStore.showError(e.message);
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, e.message);
+      }
       if (mounted) {
         setState(() => _isSubmitting = false);
       }
@@ -2151,7 +2176,7 @@ class _AddendumRequestBottomSheetState
     setState(() => _isSubmitting = true);
 
     final repo = context.read<TeraRepository>();
-    final toastStore = context.read<ToastStore>();
+    final rootNav = Navigator.of(context, rootNavigator: true);
     final navigator = Navigator.of(context);
 
     try {
@@ -2163,11 +2188,16 @@ class _AddendumRequestBottomSheetState
       if (navigator.canPop()) {
         navigator.pop(true);
       }
-      toastStore.showSuccess(
-        'Pengajuan addendum kontrak ${widget.contract.nomorKontrak} berhasil dikirim.',
-      );
+      if (rootNav.mounted) {
+        ToastStore.showSuccess(
+          rootNav.context,
+          'Pengajuan addendum kontrak ${widget.contract.nomorKontrak} berhasil dikirim.',
+        );
+      }
     } on ApiException catch (e) {
-      toastStore.showError(e.message);
+      if (rootNav.mounted) {
+        ToastStore.showError(rootNav.context, e.message);
+      }
       if (mounted) {
         setState(() => _isSubmitting = false);
       }

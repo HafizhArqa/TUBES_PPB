@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_models.dart';
@@ -133,9 +132,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
   }
 
   Future<void> _copyBankAccount(BankAccountDto account) async {
-    final toast = context.read<ToastStore>();
     await Clipboard.setData(ClipboardData(text: account.accountNumber));
-    toast.showSuccess('Rekening ${account.bankCode} disalin.');
+    if (!mounted) return;
+    ToastStore.showSuccess(context, 'Rekening ${account.bankCode} disalin.');
   }
 
   List<PembayaranInvoiceDto> get _filteredInvoices {
@@ -197,7 +196,8 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
     final filtered = _filteredInvoices;
 
     return Scaffold(
-      // Unified header matching Beranda (App name -> Account name -> Bell & Avatar right)
+      backgroundColor: TeraColors.pageBackground,
+      // Unified header matching Beranda (Avatar left -> TERA • Nama PT & Account -> Bell right)
       appBar: const RootTopAppBar(),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -304,9 +304,9 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                         ] else if (!companyStore.isProfileComplete) ...<Widget>[
                           _LockedBankNoticeRow(
                             completedCount: companyStore.completedFieldCount,
-                            onCompleteTap: () => context.push(
-                              AppRoutes.profilePath(from: 'dashboard'),
-                            ),
+                            onCompleteTap: () => Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.profilePath(from: 'dashboard')),
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -459,16 +459,16 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                                   invoice: filtered[i],
                                   onPayTap: () =>
                                       _openPaymentSheet(filtered[i]),
-                                  onContractTap: () => context.push(
-                                    AppRoutes.contractDetailPath(
-                                      filtered[i].idRequest,
-                                    ),
-                                  ),
-                                  onReceiptTap: () => context
-                                      .read<ToastStore>()
-                                      .showInfo(
-                                        'Kwitansi ${filtered[i].nomorInvoice} diunduh.',
+                                  onContractTap: () => Navigator.of(context)
+                                      .pushNamed(
+                                        AppRoutes.contractDetailPath(
+                                          filtered[i].idRequest,
+                                        ),
                                       ),
+                                  onReceiptTap: () => ToastStore.showInfo(
+                                    context,
+                                    'Kwitansi ${filtered[i].nomorInvoice} diunduh.',
+                                  ),
                                 ),
                                 if (i < filtered.length - 1)
                                   const SizedBox(height: 12),
