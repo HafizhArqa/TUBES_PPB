@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
-import '../models/catalog_cart_state.dart';
-import 'flash_toast.dart';
+import '../models/app_state.dart';
+import '../screens/notification_screen.dart';
+import '../screens/profile_screen.dart';
 
 /// AppBar / Header atas yang disamakan persis dengan branch `origin/marta`
 /// (avatar bulat gradasi, logo TERA + nama perusahaan, nama PIC, dan tombol lonceng bulat putih + badge merah).
@@ -17,9 +18,9 @@ class TeraBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: CatalogCartState.instance,
+      listenable: AppState.instance,
       builder: (context, _) {
-        final state = CatalogCartState.instance;
+        final state = AppState.instance;
 
         return SafeArea(
           bottom: false,
@@ -31,12 +32,14 @@ class TeraBrandHeader extends StatelessWidget {
                 // Baris atas identik branch marta: avatar profil, logo TERA + nama PT & nama user, dan tombol lonceng notifikasi
                 Row(
                   children: [
-                    // Avatar profil bulat
+                    // Avatar profil bulat -> ke halaman Profil (Modul 2)
                     InkWell(
                       onTap: () {
-                        showFlashToast(
+                        Navigator.push(
                           context,
-                          'Profil akun & perusahaan dikelola di halaman Profil (Modul 2).',
+                          MaterialPageRoute(
+                            builder: (_) => const ProfileScreen(),
+                          ),
                         );
                       },
                       borderRadius: BorderRadius.circular(24),
@@ -133,9 +136,11 @@ class TeraBrandHeader extends StatelessWidget {
                           shape: const CircleBorder(),
                           child: InkWell(
                             onTap: () {
-                              showFlashToast(
+                              Navigator.push(
                                 context,
-                                'Daftar notifikasi dikelola di halaman Notifikasi (Modul 2).',
+                                MaterialPageRoute(
+                                  builder: (_) => const NotificationScreen(),
+                                ),
                               );
                             },
                             customBorder: const CircleBorder(),
