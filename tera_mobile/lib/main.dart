@@ -4,6 +4,9 @@ import 'models/catalog_cart_state.dart';
 import 'screens/cart_screen.dart';
 import 'screens/unit_catalog_screen.dart';
 import 'widgets/flash_toast.dart';
+import 'models/app_state.dart';
+import 'screens/home_screen.dart';
+import 'widgets/app_dialogs.dart';
 
 void main() {
   runApp(const MyApp());
@@ -46,6 +49,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   // Default langsung ke tab 1 (Unit / Katalog) agar fitur Modul 3 langsung tampil saat dijalankan
   int _currentIndex = 1;
 
+  int _currentIndex = 0;
+
+  // Pindah tab bottom navigation berdasarkan index
   void _switchTab(int index) {
     if (_currentIndex == index) return;
     setState(() => _currentIndex = index);
@@ -57,6 +63,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       listenable: CatalogCartState.instance,
       builder: (context, _) {
         final state = CatalogCartState.instance;
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final state = AppState.instance;
 
         return Scaffold(
           body: IndexedStack(
@@ -77,6 +86,26 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               CartScreen(onExploreCatalog: () => _switchTab(1)),
 
               // Tab 3: Angsuran (placeholder — modul anggota tim lain)
+              // Tab 0: Beranda
+              HomeScreen(onSwitchTab: _switchTab),
+
+              // Tab 1: Unit (sementara placeholder, nunggu halaman katalog dari tim)
+              _buildModulePlaceholder(
+                title: 'Katalog Unit & Perangkat',
+                subtitle:
+                    'Modul daftar lengkap Radio HT & Repeater siap sewa dari anggota tim.',
+                icon: Icons.cell_tower_rounded,
+              ),
+
+              // Tab 2: Keranjang (sementara placeholder, nunggu bagian tim)
+              _buildModulePlaceholder(
+                title: 'Keranjang Sewa (${state.cartCount} Item)',
+                subtitle:
+                    'Modul pengelolaan item keranjang dan pengajuan RFQ dari anggota tim.',
+                icon: Icons.shopping_cart_outlined,
+              ),
+
+              // Tab 3: Angsuran (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Tagihan & Angsuran',
                 subtitle:
@@ -85,6 +114,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               ),
 
               // Tab 4: Riwayat (placeholder — modul anggota tim lain)
+              // Tab 4: Riwayat (sementara placeholder, nunggu bagian tim)
               _buildModulePlaceholder(
                 title: 'Riwayat Kontrak & Transaksi',
                 subtitle:
@@ -101,6 +131,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   // Menu navigasi bawah (5 tab utama identik branch marta)
   Widget _buildBottomNavBar(CatalogCartState state) {
+  // Menu navigasi bawah (5 tab utama)
+  Widget _buildBottomNavBar(AppState state) {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -147,6 +179,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   // Ikon keranjang + badge merah identik branch marta
+  // Ikon keranjang + badge merah kalau jumlah item > 0
   Widget _buildCartNavIcon(int cartCount, {required bool active}) {
     return Stack(
       clipBehavior: Clip.none,
@@ -180,6 +213,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   }
 
   // Tampilan placeholder ringan untuk tab modul anggota tim lain
+  // Tampilan sementara buat tab yang belum digabung
   Widget _buildModulePlaceholder({
     required String title,
     required String subtitle,
@@ -248,6 +282,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                     onPressed: () {
                       _switchTab(1);
                       showFlashToast(context, 'Kembali ke Katalog Unit');
+                      _switchTab(0);
+                      showFlashToast(context, 'Kembali ke Beranda');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryBlue,
@@ -260,6 +296,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                     ),
                     child: const Text(
                       'Kembali ke Katalog Unit',
+                      'Kembali ke Beranda',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
