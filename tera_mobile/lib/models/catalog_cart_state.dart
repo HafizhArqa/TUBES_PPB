@@ -4,13 +4,15 @@ import 'cart_models.dart';
 import 'unit_model.dart';
 
 /// State mandiri khusus Modul 3 (Katalog Unit, Keranjang Sewa & Pengajuan B2B).
+/// Data PIC & Perusahaan Mitra mengikuti data akun yang terdaftar di Modul Profil (Marta).
 class CatalogCartState extends ChangeNotifier {
   static final CatalogCartState instance = CatalogCartState._internal();
   CatalogCartState._internal();
 
-  // PIC aktif (sinkron dengan data klien B2B)
+  // PIC & notifikasi sinkron dengan data akun di branch marta
   final String picName = 'Jack Karabiner';
   final String picWhatsapp = '+62 812-9876-5432';
+  int unreadNotificationCount = 3;
 
   String get initials {
     final parts = picName.trim().split(RegExp(r'\s+'));
@@ -19,31 +21,21 @@ class CatalogCartState extends ChangeNotifier {
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  // Daftar entitas perusahaan B2B (multi-PT)
-  final List<CompanyEntity> companies = [
-    CompanyEntity(
-      idPelanggan: 'PLG-001',
-      namaPerusahaan: 'PT Karya Nusantara Mandiri',
-      npwp: '01.234.567.8-901.000',
-      telepon: '(021) 5299-4400',
-      alamat:
-          'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said, Jakarta Selatan 12950',
-    ),
-    CompanyEntity(
-      idPelanggan: 'PLG-002',
-      namaPerusahaan: 'CV Nusantara Proyek Mandiri',
-      npwp: '',
-      telepon: '+62 812-9876-5432',
-      alamat: '',
-    ),
-  ];
+  // Perusahaan mitra terdaftar otomatis dari akun/profil B2B (tidak dipilih manual di keranjang)
+  final CompanyEntity registeredCompany = CompanyEntity(
+    idPelanggan: 'PLG-001',
+    namaPerusahaan: 'PT Karya Nusantara Mandiri',
+    npwp: '01.234.567.8-901.000',
+    telepon: '(021) 5299-4400',
+    alamat:
+        'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said, Jakarta Selatan 12950',
+  );
 
-  int _activeCompanyIndex = 0;
-
-  CompanyEntity get activeCompany => companies[_activeCompanyIndex];
-  String get companyName => activeCompany.namaPerusahaan;
-  List<String> get missingProfileFields => activeCompany.missingProfileFields;
-  bool get isProfileComplete => activeCompany.isProfileComplete;
+  CompanyEntity get activeCompany => registeredCompany;
+  String get companyName => registeredCompany.namaPerusahaan;
+  List<String> get missingProfileFields =>
+      registeredCompany.missingProfileFields;
+  bool get isProfileComplete => registeredCompany.isProfileComplete;
 
   // Katalog 12 model perangkat TERA
   final List<UnitModel> catalogUnits = List<UnitModel>.unmodifiable(
@@ -72,50 +64,6 @@ class CatalogCartState extends ChangeNotifier {
 
   int get cartBuySubtotal =>
       cartItems.fold(0, (sum, item) => sum + item.buySubtotal);
-
-  void switchCompany(String idPelanggan) {
-    final idx = companies.indexWhere((c) => c.idPelanggan == idPelanggan);
-    if (idx != -1 && idx != _activeCompanyIndex) {
-      _activeCompanyIndex = idx;
-      notifyListeners();
-    }
-  }
-
-  void updateActiveCompany({
-    required String namaPerusahaan,
-    required String npwp,
-    required String telepon,
-    required String alamat,
-  }) {
-    activeCompany
-      ..namaPerusahaan = namaPerusahaan
-      ..npwp = npwp
-      ..telepon = telepon
-      ..alamat = alamat;
-    notifyListeners();
-  }
-
-  CompanyEntity addCompany({
-    required String namaPerusahaan,
-    required String npwp,
-    required String telepon,
-    required String alamat,
-    bool setActive = true,
-  }) {
-    final entity = CompanyEntity(
-      idPelanggan: 'PLG-${(companies.length + 1).toString().padLeft(3, '0')}',
-      namaPerusahaan: namaPerusahaan,
-      npwp: npwp,
-      telepon: telepon,
-      alamat: alamat,
-    );
-    companies.add(entity);
-    if (setActive) {
-      _activeCompanyIndex = companies.length - 1;
-    }
-    notifyListeners();
-    return entity;
-  }
 
   int quantityInCart(String unitId) {
     final idx = cartItems.indexWhere((item) => item.unit.id == unitId);
@@ -179,8 +127,8 @@ class CatalogCartState extends ChangeNotifier {
       'Saya ingin mengajukan permohonan *${scheme.title}*',
       '',
       '*Data Perusahaan:*',
-      '• Perusahaan: ${activeCompany.namaPerusahaan}',
-      '• NPWP: ${activeCompany.npwp.isEmpty ? "-" : activeCompany.npwp}',
+      '• Perusahaan: ${registeredCompany.namaPerusahaan}',
+      '• NPWP: ${registeredCompany.npwp.isEmpty ? "-" : registeredCompany.npwp}',
       '• PIC: $picName ($picWhatsapp)',
       '',
       '*Daftar Perangkat (${cartItems.length} Model / $totalCartUnits Unit):*',
@@ -250,11 +198,11 @@ class CatalogCartState extends ChangeNotifier {
       requestCode: code,
       createdAt: now,
       company: CompanyEntity(
-        idPelanggan: activeCompany.idPelanggan,
-        namaPerusahaan: activeCompany.namaPerusahaan,
-        npwp: activeCompany.npwp,
-        telepon: activeCompany.telepon,
-        alamat: activeCompany.alamat,
+        idPelanggan: registeredCompany.idPelanggan,
+        namaPerusahaan: registeredCompany.namaPerusahaan,
+        npwp: registeredCompany.npwp,
+        telepon: registeredCompany.telepon,
+        alamat: registeredCompany.alamat,
       ),
       scheme: scheme,
       durationMonths: durationMonths,
@@ -273,13 +221,29 @@ class CatalogCartState extends ChangeNotifier {
     return record;
   }
 
+  /// Sinkronisasi ulang data perusahaan (berguna saat integrasi atau pengujian).
+  void updateRegisteredCompany({
+    required String namaPerusahaan,
+    required String npwp,
+    required String telepon,
+    required String alamat,
+  }) {
+    registeredCompany
+      ..namaPerusahaan = namaPerusahaan
+      ..npwp = npwp
+      ..telepon = telepon
+      ..alamat = alamat;
+    notifyListeners();
+  }
+
   void resetDefaults() {
-    _activeCompanyIndex = 0;
-    companies[1]
-      ..namaPerusahaan = 'CV Nusantara Proyek Mandiri'
-      ..npwp = ''
-      ..telepon = '+62 812-9876-5432'
-      ..alamat = '';
+    unreadNotificationCount = 3;
+    registeredCompany
+      ..namaPerusahaan = 'PT Karya Nusantara Mandiri'
+      ..npwp = '01.234.567.8-901.000'
+      ..telepon = '(021) 5299-4400'
+      ..alamat =
+          'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said, Jakarta Selatan 12950';
     cartItems
       ..clear()
       ..addAll([

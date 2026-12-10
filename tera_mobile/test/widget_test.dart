@@ -12,13 +12,16 @@ void main() {
     CatalogCartState.instance.resetDefaults();
   });
 
-  testWidgets('Modul 3 shell renders 2 tabs (Unit & Keranjang) without Favorit', (
+  testWidgets('Modul 3 renders exact Marta AppBar & 2 tabs without Favorit', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    // Default di tab Unit / Katalog (tanpa Favorit & tanpa Rekomendasi B2B)
-    expect(find.text('Katalog Perangkat'), findsOneWidget);
+    // AppBar persis branch marta (nama PIC + bell notifikasi)
+    expect(find.text('Jack Karabiner'), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+
+    // Katalog tanpa Favorit & tanpa Rekomendasi B2B
     expect(find.text('Perangkat Siap Sewa'), findsOneWidget);
     expect(find.text('12 model'), findsOneWidget);
     expect(find.text('Unit'), findsOneWidget);
@@ -31,6 +34,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Keranjang Sewa'), findsOneWidget);
     expect(find.text('Rp 71.400.000'), findsOneWidget);
+    expect(find.text('Otomatis dari Profil Akun'), findsOneWidget);
+    expect(find.text('+ Daftar PT Baru'), findsNothing);
   });
 
   testWidgets('Catalog supports search, category filter, and Detail Screen', (
@@ -74,7 +79,7 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Cart calculates total, toggles Beli Lepas, and submits RFQ', (
+  testWidgets('Cart horizontal controls work & submits RFQ cleanly', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -85,7 +90,17 @@ void main() {
 
     // Default: 5x 450rb + 2x 1.85jt = 5.95jt/bln * 12 = Rp 71.400.000
     expect(find.text('Rp 71.400.000'), findsOneWidget);
-    expect(find.text('B2B Verified'), findsOneWidget);
+    expect(find.text('PT Karya Nusantara Mandiri'), findsOneWidget);
+
+    // Tambah +1 item pertama (CP1660 jadi 6 -> Rp 76.800.000)
+    await tester.tap(find.byIcon(Icons.add_rounded).at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 76.800.000'), findsOneWidget);
+
+    // Kurangi -1 kembali ke 5 (Rp 71.400.000)
+    await tester.tap(find.byIcon(Icons.remove_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 71.400.000'), findsOneWidget);
 
     // Ubah ke Beli Lepas: 5x 4.25jt + 2x 28.5jt = Rp 78.250.000
     await tester.ensureVisible(find.text('Beli Lepas'));
@@ -93,12 +108,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rp 78.250.000'), findsOneWidget);
 
-    // Kembali ke Kontrak Sewa
+    // Kembali ke Kontrak Sewa & submit
     await tester.tap(find.text('Kontrak Sewa'));
     await tester.pumpAndSettle();
-    expect(find.text('Rp 71.400.000'), findsOneWidget);
-
-    // Submit pengajuan
     await tester.tap(find.text('Kirim Pengajuan'));
     await tester.pumpAndSettle();
 
@@ -113,10 +125,15 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Cart guards incomplete B2B company & opens inline form', (
+  testWidgets('Cart guards submission when registered B2B profile incomplete', (
     WidgetTester tester,
   ) async {
-    CatalogCartState.instance.switchCompany('PLG-002');
+    CatalogCartState.instance.updateRegisteredCompany(
+      namaPerusahaan: 'PT Karya Nusantara Mandiri',
+      npwp: '',
+      telepon: '(021) 5299-4400',
+      alamat: '',
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -129,10 +146,7 @@ void main() {
     await tester.tap(find.text('Kirim Pengajuan'));
     await tester.pumpAndSettle();
     expect(find.text('Profil Perusahaan Belum Lengkap'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Lengkapi B2B'));
-    await tester.pumpAndSettle();
-    expect(find.text('Lengkapi Data Perusahaan B2B'), findsOneWidget);
+    expect(CatalogCartState.instance.submittedRequests, isEmpty);
   });
 
   testWidgets('Catalog & Cart render cleanly on 360x780 viewport', (

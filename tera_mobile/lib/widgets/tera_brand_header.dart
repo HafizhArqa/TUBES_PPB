@@ -1,20 +1,16 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/catalog_cart_state.dart';
-import 'company_form_sheet.dart';
 import 'flash_toast.dart';
 
-/// Header terang minimalis (Mobile Clean Look) mengikuti persis desain terbaru branch `marta`:
-/// Avatar bulat gradasi kiri, baris kecil logo TERA + nama PT, judul halaman tebal, dan tombol bulat putih kanan.
+/// AppBar / Header atas yang disamakan persis dengan branch `origin/marta`
+/// (avatar bulat gradasi, logo TERA + nama perusahaan, nama PIC, dan tombol lonceng bulat putih + badge merah).
+/// Hanya mengambil komponen AppBar-nya saja tanpa membawa halaman Profil/Notifikasi milik Modul 2.
 class TeraBrandHeader extends StatelessWidget {
-  final String title;
-  final Widget? trailingAction;
   final Widget? bottomContent;
 
   const TeraBrandHeader({
     super.key,
-    required this.title,
-    this.trailingAction,
     this.bottomContent,
   });
 
@@ -32,11 +28,17 @@ class TeraBrandHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Baris atas identik branch marta: avatar profil, logo TERA + nama PT & nama user, dan tombol lonceng notifikasi
                 Row(
                   children: [
-                    // Avatar bulat gradasi (identik branch marta) -> Switcher Perusahaan B2B
+                    // Avatar profil bulat
                     InkWell(
-                      onTap: () => _showCompanySwitcher(context),
+                      onTap: () {
+                        showFlashToast(
+                          context,
+                          'Profil akun & perusahaan dikelola di halaman Profil (Modul 2).',
+                        );
+                      },
                       borderRadius: BorderRadius.circular(24),
                       child: Container(
                         width: 46,
@@ -72,7 +74,7 @@ class TeraBrandHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
 
-                    // Logo kecil TERA + nama perusahaan & judul halaman
+                    // Logo TERA + nama perusahaan & nama user PIC
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +109,7 @@ class TeraBrandHeader extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            title,
+                            state.picName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -120,11 +122,68 @@ class TeraBrandHeader extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
 
-                    if (trailingAction != null) ...[
-                      const SizedBox(width: 10),
-                      trailingAction!,
-                    ],
+                    // Tombol lonceng bulat putih + badge belum dibaca (identik branch marta)
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: () {
+                              showFlashToast(
+                                context,
+                                'Daftar notifikasi dikelola di halaman Notifikasi (Modul 2).',
+                              );
+                            },
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border),
+                                boxShadow: AppColors.softShadow,
+                              ),
+                              child: const Icon(
+                                Icons.notifications_none_rounded,
+                                color: AppColors.textPrimary,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (state.unreadNotificationCount > 0)
+                          Positioned(
+                            top: -1,
+                            right: -1,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5.5,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.redDanger,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Text(
+                                '${state.unreadNotificationCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
                 if (bottomContent != null) ...[
@@ -136,234 +195,6 @@ class TeraBrandHeader extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  void _showCompanySwitcher(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return ListenableBuilder(
-          listenable: CatalogCartState.instance,
-          builder: (context, _) {
-            final state = CatalogCartState.instance;
-
-            return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Perusahaan Mitra Aktif',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            CompanyFormBottomSheet.showCreate(context);
-                          },
-                          child: const Text(
-                            '+ Daftar PT',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Pilih entitas perusahaan untuk transaksi Katalog & Keranjang B2B.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    ...state.companies.map((company) {
-                      final selected =
-                          company.idPelanggan ==
-                          state.activeCompany.idPelanggan;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: InkWell(
-                          onTap: () {
-                            state.switchCompany(company.idPelanggan);
-                            Navigator.pop(ctx);
-                            showFlashToast(
-                              context,
-                              'Beralih ke ${company.namaPerusahaan}.',
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? AppColors.primaryBlueSoft
-                                  : AppColors.scaffoldBg,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: selected
-                                    ? AppColors.primaryBlue
-                                    : AppColors.border,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  selected
-                                      ? Icons.radio_button_checked_rounded
-                                      : Icons.radio_button_off_rounded,
-                                  size: 20,
-                                  color: selected
-                                      ? AppColors.primaryBlue
-                                      : AppColors.textMuted,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        company.namaPerusahaan,
-                                        style: const TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        company.isProfileComplete
-                                            ? 'NPWP ${company.npwp} • B2B Lengkap'
-                                            : 'Belum lengkap: ${company.missingProfileFields.join(", ")}',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: company.isProfileComplete
-                                              ? AppColors.greenDark
-                                              : AppColors.amberDark,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// Tombol aksi bulat putih 44x44 (identik tombol lonceng di header terbaru branch marta).
-class TeraHeaderIconButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final int badgeCount;
-  final VoidCallback onTap;
-
-  const TeraHeaderIconButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.badgeCount = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Material(
-            color: Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              onTap: onTap,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
-                  boxShadow: AppColors.softShadow,
-                ),
-                child: Icon(icon, color: AppColors.textPrimary, size: 22),
-              ),
-            ),
-          ),
-          if (badgeCount > 0)
-            Positioned(
-              top: -1,
-              right: -1,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5.5,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.redDanger,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                ),
-                child: Text(
-                  '$badgeCount',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

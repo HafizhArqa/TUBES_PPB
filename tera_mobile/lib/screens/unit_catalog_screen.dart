@@ -139,15 +139,8 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. AppBar & Header ala Marta + Search Pill & Filter Bulat
+                  // 1. AppBar persis branch marta + Search Pill & Filter Bulat
                   TeraBrandHeader(
-                    title: 'Katalog Perangkat',
-                    trailingAction: TeraHeaderIconButton(
-                      icon: Icons.shopping_cart_outlined,
-                      tooltip: 'Buka Keranjang',
-                      badgeCount: state.cartCount,
-                      onTap: widget.onOpenCart,
-                    ),
                     bottomContent: _buildSearchAndFilterRow(),
                   ),
 
