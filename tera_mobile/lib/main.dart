@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
+import 'core/router/app_router.dart';
+import 'core/theme/tera_theme.dart';
+=======
 import 'constants/app_colors.dart';
 import 'models/catalog_cart_state.dart';
 import 'screens/cart_screen.dart';
@@ -7,17 +11,31 @@ import 'widgets/flash_toast.dart';
 import 'models/app_state.dart';
 import 'screens/home_screen.dart';
 import 'widgets/app_dialogs.dart';
+>>>>>>> origin/main
 
 void main() {
-  runApp(const MyApp());
+  runApp(const TeraApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Root widget for TERA Mobile Client Portal (Modul 1 — Biru UI Frontend).
+class TeraApp extends StatelessWidget {
+  const TeraApp({
+    super.key,
+    this.initialRoute = AppRoutes.splash,
+  });
+
+  final String initialRoute;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+<<<<<<< HEAD
+      title: 'TERA Portal Klien',
+      debugShowCheckedModeBanner: false,
+      theme: TeraTheme.lightTheme,
+      initialRoute: initialRoute,
+      onGenerateRoute: AppRouter.onGenerateRoute,
+=======
       title: 'TERA Client Portal',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -306,6 +324,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           ),
         ),
       ),
+>>>>>>> origin/main
     );
   }
 }
