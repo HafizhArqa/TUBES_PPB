@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Warna utama aplikasi (selaras dengan branch marta)
+  // Warna utama aplikasi
   static const Color navyDark = Color(0xFF0B1C38);
   static const Color navyMid = Color(0xFF152C52);
   static const Color primaryBlue = Color(0xFF1D63ED);
   static const Color primaryBlueDark = Color(0xFF154EC4);
   static const Color primaryBlueSoft = Color(0xFFEFF5FF);
 
-  // Background sedikit lebih kontras agar card pure putih (#FFFFFF) tampak tegas
-  static const Color scaffoldBg = Color(0xFFF1F5F9);
+  // Warna background & garis batas
+  static const Color scaffoldBg = Color(0xFFF7F9FC);
   static const Color cardBg = Colors.white;
-  static const Color border = Color(0xFFE2E8F0);
+  static const Color border = Color(0xFFEDF1F7);
   static const Color divider = Color(0xFFF1F5F9);
 
   // Warna status (sukses, peringatan, bahaya)
@@ -31,20 +31,20 @@ class AppColors {
   static const Color textSecondary = Color(0xFF64748B);
   static const Color textMuted = Color(0xFF94A3B8);
 
-  // Efek bayangan lembut agar card pure putih terpisah jelas dari background
+  // Efek bayangan (shadow) buat card
   static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-      blurRadius: 16,
-      offset: const Offset(0, 5),
-    ),
-  ];
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ];
 
   static List<BoxShadow> get softShadow => [
-    BoxShadow(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-      blurRadius: 12,
-      offset: const Offset(0, 3),
-    ),
-  ];
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+          blurRadius: 10,
+          offset: const Offset(0, 2),
+        ),
+      ];
 }

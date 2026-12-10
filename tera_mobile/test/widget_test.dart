@@ -12,7 +12,7 @@ void main() {
     CatalogCartState.instance.resetDefaults();
   });
 
-  testWidgets('Modul 3 renders exact Marta AppBar & 2 tabs without Favorit', (
+  testWidgets('Modul 3 renders exact Marta AppBar & 5-tab navbar (default Unit)', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
@@ -21,11 +21,14 @@ void main() {
     expect(find.text('Jack Karabiner'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
 
-    // Katalog tanpa Favorit & tanpa Rekomendasi B2B
+    // Default terbuka di tab Unit (tanpa Favorit & tanpa Rekomendasi B2B)
     expect(find.text('Perangkat Siap Sewa'), findsOneWidget);
     expect(find.text('12 model'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Unit'), findsOneWidget);
     expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.text('Angsuran'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
     expect(find.text('Favorit'), findsNothing);
     expect(find.text('Rekomendasi B2B'), findsNothing);
 

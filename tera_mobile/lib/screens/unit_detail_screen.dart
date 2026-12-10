@@ -27,6 +27,8 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
   int _simMonths = 12;
 
   static const _simMonthOptions = [6, 12, 24, 36];
+  static const Color _pageBg = Color(0xFFF1F5F9);
+  static const Color _cardBorder = Color(0xFFE2E8F0);
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +43,9 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
         final simTotal = monthlyTotal * _simMonths;
 
         return Scaffold(
-          backgroundColor: AppColors.scaffoldBg,
+          backgroundColor: _pageBg,
           appBar: AppBar(
-            backgroundColor: AppColors.scaffoldBg,
+            backgroundColor: _pageBg,
             foregroundColor: AppColors.textPrimary,
             elevation: 0,
             scrolledUnderElevation: 0,
@@ -82,7 +84,7 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: _cardBorder),
                           boxShadow: AppColors.cardShadow,
                         ),
                         child: Column(
@@ -276,7 +278,7 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: _cardBorder),
                           boxShadow: AppColors.softShadow,
                         ),
                         child: Column(
@@ -342,7 +344,7 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: _cardBorder),
                           boxShadow: AppColors.softShadow,
                         ),
                         child: Column(

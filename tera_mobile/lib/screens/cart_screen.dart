@@ -49,6 +49,8 @@ class _CartScreenState extends State<CartScreen> {
     'DP 50% + Pelunasan BAST',
   ];
 
+  static const Color _pageBg = Color(0xFFF1F5F9);
+
   String get _activePaymentPlan => _scheme == TransactionScheme.kontrakSewa
       ? _rentalPaymentPlan
       : _buyPaymentPlan;
@@ -239,7 +241,7 @@ class _CartScreenState extends State<CartScreen> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.dark,
           child: Scaffold(
-            backgroundColor: AppColors.scaffoldBg,
+            backgroundColor: _pageBg,
             body: Column(
               children: [
                 // 1. AppBar persis branch marta
@@ -562,7 +564,7 @@ class _CartScreenState extends State<CartScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: AppColors.cardShadow,
       ),
       child: Column(
@@ -1003,7 +1005,7 @@ class _CartScreenState extends State<CartScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: AppColors.cardShadow,
       ),
       child: Column(
@@ -1258,7 +1260,7 @@ class _HorizontalCartItemCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: AppColors.cardShadow,
       ),
       child: Column(

@@ -28,6 +28,9 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
   String _searchQuery = '';
   CatalogFilterState _filter = const CatalogFilterState();
 
+  static const Color _pageBg = Color(0xFFF1F5F9);
+  static const Color _cardBorder = Color(0xFFE2E8F0);
+
   @override
   void dispose() {
     _searchCtrl.dispose();
@@ -134,7 +137,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.dark,
           child: Scaffold(
-            backgroundColor: AppColors.scaffoldBg,
+            backgroundColor: _pageBg,
             body: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,7 +250,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.border),
+                            border: Border.all(color: _cardBorder),
                             boxShadow: AppColors.softShadow,
                           ),
                           child: Row(
@@ -631,7 +634,7 @@ class _PureWhiteUnitCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
             boxShadow: AppColors.cardShadow,
           ),
           child: Column(
