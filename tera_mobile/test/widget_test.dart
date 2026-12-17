@@ -1,35 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:tera_mobile/core/router/app_router.dart';
+import 'package:tera_mobile/core/state/auth_store.dart';
+import 'package:tera_mobile/core/state/toast_store.dart';
+import 'package:tera_mobile/core/theme/tera_theme.dart';
+import 'package:tera_mobile/features/auth/screens/splash_screen.dart';
 import 'package:tera_mobile/main.dart';
+import 'package:tera_mobile/models/cart_models.dart';
 import 'package:tera_mobile/models/catalog_cart_state.dart';
+import 'package:tera_mobile/screens/cart_screen.dart';
+import 'package:tera_mobile/screens/unit_catalog_screen.dart';
 
 void main() {
   setUp(() {
+    ToastStore.dismiss();
     AuthStore.instance.logout();
     CatalogCartState.instance.resetDefaults();
   });
 
+  tearDown(() {
+    ToastStore.dismiss();
+  });
+
   // ---- Modul 1: Auth & Onboarding Tests ----
   testWidgets('Splash screen renders brand and navigates to Login', (
-    CatalogCartState.instance.resetDefaults();
-  });
-
-  testWidgets('App launches LoginScreen cleanly', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const TeraApp(initialRoute: AppRoutes.login));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(TextFormField), findsNWidgets(2));
-  });
-
-  testWidgets('MainNavigationShell switches Beranda, Unit, and Keranjang', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: MainNavigationShell()),
+      MaterialApp(
+        theme: TeraTheme.lightTheme,
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: const SplashScreen(
+          splashDuration: Duration(milliseconds: 300),
+        ),
+      ),
+    );
+
+    expect(find.text('TERA'), findsOneWidget);
+    expect(find.text('PT Utama Telekomindo'), findsOneWidget);
+    expect(
+      find.text('Penyewaan Perangkat Radio &\nJaringan Enterprise'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk Akun'), findsOneWidget);
+    expect(find.text('Masuk Sekarang'), findsOneWidget);
+  });
+
+  testWidgets('Login validates empty fields and navigates to Register & Forgot', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const TeraApp(initialRoute: AppRoutes.login),
     );
     await tester.pumpAndSettle();
 
@@ -91,9 +116,9 @@ void main() {
     expect(find.text('jack.karabiner@karyanusantara.co.id'), findsOneWidget);
 
     final otpBoxes = find.byType(TextField);
-    expect(otpBoxes, findsNWidgets(6));
-    const digits = ['8', '4', '2', '9', '1', '0'];
-    for (var i = 0; i < 6; i++) {
+    expect(otpBoxes, findsNWidgets(8));
+    const digits = ['8', '4', '2', '9', '1', '0', '5', '7'];
+    for (var i = 0; i < 8; i++) {
       await tester.enterText(otpBoxes.at(i), digits[i]);
     }
     await tester.pumpAndSettle();
@@ -135,7 +160,7 @@ void main() {
     expect(find.text('Verifikasi & Atur Sandi'), findsOneWidget);
 
     final otpBoxes = find.byType(TextField);
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 8; i++) {
       await tester.enterText(otpBoxes.at(i), '${i + 1}');
     }
     await tester.pumpAndSettle();
@@ -219,8 +244,9 @@ void main() {
 
     expect(find.text('Rp 71.400.000'), findsOneWidget);
     expect(find.text('PT Karya Nusantara Mandiri'), findsOneWidget);
+    expect(find.text('Kembali'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.add_rounded).at(1));
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
     expect(find.text('Rp 76.800.000'), findsOneWidget);
 
@@ -316,12 +342,20 @@ void main() {
       await tester.tap(find.text('Contoh PDF'));
       await tester.pumpAndSettle();
       expect(find.text('Terunggah'), findsOneWidget);
+      ToastStore.dismiss();
+      await tester.pumpAndSettle();
 
       // Navigate back to Riwayat & open web-aligned SLA Claim Sheet
       await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
       await tester.pumpAndSettle();
       expect(find.text('Ringkasan Riwayat'), findsOneWidget);
 
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('SLA').first);
       await tester.tap(find.text('SLA').first);
       await tester.pumpAndSettle();
       expect(find.text('Laporkan Gangguan / Klaim Garansi SLA'), findsOneWidget);
@@ -329,19 +363,4 @@ void main() {
       expect(find.text('Kirim Tiket SLA'), findsOneWidget);
     },
   );
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Unit'), findsOneWidget);
-    expect(find.text('Keranjang'), findsOneWidget);
-    expect(find.text('Angsuran'), findsOneWidget);
-    expect(find.text('Riwayat'), findsOneWidget);
-
-    await tester.tap(find.text('Unit'));
-    await tester.pumpAndSettle();
-    expect(find.text('Perangkat Siap Sewa'), findsAtLeastNWidgets(1));
-
-    await tester.tap(find.text('Keranjang'));
-    await tester.pumpAndSettle();
-    expect(find.text('Keranjang Sewa'), findsOneWidget);
-    expect(find.text('Rp 71.400.000'), findsOneWidget);
-  });
 }
