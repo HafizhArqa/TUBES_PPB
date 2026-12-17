@@ -96,6 +96,36 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
     }
   }
 
+  static Color _resolveBadgeForeground(SwipeSummaryItem item) {
+    final lower = item.badgeText.toLowerCase();
+    final titleLower = item.title.toLowerCase();
+    if (lower.contains('kritis') ||
+        titleLower.contains('kritis') ||
+        lower.contains('habis') ||
+        lower.contains('batal') ||
+        lower.contains('belum lunas')) {
+      return const Color(0xFFDC2626);
+    }
+    if (lower.contains('belum ada') ||
+        lower.contains('segera') ||
+        lower.contains('menunggu') ||
+        lower.contains('tinggi') ||
+        titleLower.contains('tinggi') ||
+        (lower.contains('aktif') && titleLower.contains('sisa'))) {
+      return const Color(0xFFD97706);
+    }
+    if (lower.contains('lunas') ||
+        lower.contains('aman') ||
+        lower.contains('on-site') ||
+        lower.contains('selesai') ||
+        lower.contains('aktif') ||
+        lower.contains('rendah') ||
+        titleLower.contains('rendah')) {
+      return const Color(0xFF059669);
+    }
+    return const Color(0xFF1D63ED);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
@@ -143,7 +173,7 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15.5,
+                      fontSize: TeraFontSize.title,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
                       color: TeraColors.primaryNavy,
@@ -166,7 +196,7 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                           Text(
                             trailingLabel,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: TeraFontSize.description,
                               fontWeight: FontWeight.w700,
                               color: TeraColors.actionBlue,
                             ),
@@ -204,22 +234,25 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
+                      height: 74,
+                      alignment: Alignment.center,
                       margin: EdgeInsets.only(
                         right: i < widget.items.length - 1 ? 6 : 0,
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         color: isSelected ? softBg : Colors.transparent,
                         borderRadius: BorderRadius.circular(15),
-                        border: isSelected
-                            ? Border.all(color: accent.withValues(alpha: 0.22))
-                            : null,
+                        border: Border.all(
+                          color: isSelected
+                              ? accent.withValues(alpha: 0.22)
+                              : Colors.transparent,
+                          width: 1,
+                        ),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
@@ -242,6 +275,7 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10.5,
+                              height: 1.2,
                               fontWeight: isSelected
                                   ? FontWeight.w800
                                   : FontWeight.w600,
@@ -318,7 +352,7 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                fontSize: 12,
+                                                fontSize: TeraFontSize.description,
                                                 fontWeight: FontWeight.w600,
                                                 color: Colors.white.withValues(
                                                   alpha: 0.88,
@@ -330,48 +364,43 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 9,
-                                        vertical: 3.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.16,
-                                        ),
-                                        borderRadius: TeraRadius.pillBorder,
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          if (item.badgeIcon != null) ...<Widget>[
-                                            Icon(
-                                              item.badgeIcon,
-                                              size: 11,
-                                              color: Colors.white,
-                                            ),
-                                            const SizedBox(width: 4),
-                                          ] else ...<Widget>[
-                                            Container(
-                                              width: 6,
-                                              height: 6,
-                                              decoration: BoxDecoration(
-                                                color: item.dotColor,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 5),
-                                          ],
-                                          Text(
-                                            item.badgeText,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                            ),
+                                    Builder(
+                                      builder: (_) {
+                                        final badgeFg =
+                                            _resolveBadgeForeground(item);
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 3.5,
                                           ),
-                                        ],
-                                      ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: TeraRadius.pillBorder,
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              if (item.badgeIcon !=
+                                                  null) ...<Widget>[
+                                                Icon(
+                                                  item.badgeIcon,
+                                                  size: 11,
+                                                  color: badgeFg,
+                                                ),
+                                                const SizedBox(width: 4),
+                                              ],
+                                              Text(
+                                                item.badgeText,
+                                                style: TextStyle(
+                                                  color: badgeFg,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
@@ -416,7 +445,7 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                   style: TextStyle(
-                                                    fontSize: 11.5,
+                                                    fontSize: TeraFontSize.description,
                                                     color: Colors.white
                                                         .withValues(
                                                           alpha: 0.82,
@@ -432,9 +461,9 @@ class _SwipeSummaryCardState extends State<SwipeSummaryCard> {
                                     if (item.onTap != null) ...<Widget>[
                                       const SizedBox(width: 10),
                                       const Icon(
-                                        Icons.arrow_forward_rounded,
+                                        Icons.chevron_right_rounded,
                                         color: Colors.white,
-                                        size: 20,
+                                        size: 22,
                                       ),
                                     ],
                                   ],

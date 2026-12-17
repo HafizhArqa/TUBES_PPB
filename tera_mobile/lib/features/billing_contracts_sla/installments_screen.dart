@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../constants/app_colors.dart';
 import '../../core/api/api_models.dart';
 import '../../core/api/tera_repository.dart';
 import '../../core/router/app_router.dart';
@@ -13,6 +14,7 @@ import '../../core/utils/date_formatter.dart';
 import '../../shared/components/status_pill.dart';
 import '../../shared/components/swipe_summary_card.dart';
 import '../../shared/widgets/root_top_app_bar.dart';
+import '../../widgets/tera_brand_header.dart';
 import 'payment_confirm_sheet.dart';
 
 /// Module 4 — Screen 11: Angsuran & Tagihan (`/installments`)
@@ -94,13 +96,18 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
   Future<void> _loadInvoices(int companyId) async {
     setState(() => _isLoading = true);
     final repo = context.read<TeraRepository>();
-    final data = await repo.getInstallments(companyId);
-    if (!mounted) return;
-    setState(() {
-      _allInvoices = data;
-      _isLoading = false;
-    });
-    _maybeOpenPaySheet(data);
+    try {
+      final data = await repo.getInstallments(companyId);
+      if (!mounted) return;
+      setState(() {
+        _allInvoices = data;
+        _isLoading = false;
+      });
+      _maybeOpenPaySheet(data);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
   }
 
   void _maybeOpenPaySheet(List<PembayaranInvoiceDto> invoices) {
@@ -196,27 +203,32 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
     final filtered = _filteredInvoices;
 
     return Scaffold(
-      backgroundColor: TeraColors.pageBackground,
-      // Unified header matching Beranda (Avatar left -> TERA • Nama PT & Account -> Bell right)
-      appBar: const RootTopAppBar(),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 680;
-          final horizontalPadding = isWide ? 24.0 : 16.0;
+      backgroundColor: TeraBrandHeader.headerColor,
+      body: Column(
+        children: <Widget>[
+          // Sticky solid-blue unified top header with status-bar span
+          const RootTopAppBar(),
+          Expanded(
+            child: TeraCurvedContentSheet(
+              backgroundColor: AppColors.scaffoldBg,
+              child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 680;
+            final horizontalPadding = isWide ? 24.0 : 16.0;
 
-          return RefreshIndicator(
-            color: TeraColors.actionBlue,
-            onRefresh: () => _loadInvoices(
-              companyStore.activePelanggan?.idPelanggan ?? 101,
-            ),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                8,
-                horizontalPadding,
-                28,
+            return RefreshIndicator(
+              color: TeraColors.actionBlue,
+              onRefresh: () => _loadInvoices(
+                companyStore.activePelanggan?.idPelanggan ?? 101,
               ),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  16,
+                  horizontalPadding,
+                  104,
+                ),
               children: <Widget>[
                 Center(
                   child: ConstrainedBox(
@@ -324,11 +336,15 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                             controller: _searchController,
                             onChanged: (_) => setState(() {}),
                             style: const TextStyle(
-                              fontSize: 13.5,
+                              fontSize: TeraFontSize.subtitle,
                               color: TeraColors.textPrimary,
                             ),
                             decoration: InputDecoration(
                               hintText: 'Cari no. invoice / kontrak...',
+                              hintStyle: const TextStyle(
+                                fontSize: TeraFontSize.description,
+                                color: TeraColors.textMuted,
+                              ),
                               filled: false,
                               prefixIcon: const Padding(
                                 padding: EdgeInsets.only(left: 14, right: 8),
@@ -443,7 +459,7 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
                                 Text(
                                   'Tidak ada tagihan',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: TeraFontSize.subtitle,
                                     fontWeight: FontWeight.w700,
                                     color: TeraColors.textPrimary,
                                   ),
@@ -483,6 +499,10 @@ class _InstallmentsScreenState extends State<InstallmentsScreen> {
             ),
           );
         },
+            ),
+          ),
+        ),
+        ],
       ),
     );
   }
@@ -533,7 +553,7 @@ class _IconFilterPill extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: TeraFontSize.description,
                     fontWeight: FontWeight.w600,
                     color: selected ? Colors.white : TeraColors.textSecondary,
                   ),
@@ -563,7 +583,6 @@ class _LockedBankNoticeRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: TeraColors.warningSoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: TeraColors.warningBorder),
       ),
       child: Row(
         children: <Widget>[
@@ -579,25 +598,42 @@ class _LockedBankNoticeRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: TeraFontSize.description,
                 fontWeight: FontWeight.w600,
                 color: TeraColors.warningDark,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(
-            onPressed: onCompleteTap,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              backgroundColor: TeraColors.cardSurface,
-              foregroundColor: TeraColors.warningDark,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: TextButton(
+              onPressed: onCompleteTap,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                backgroundColor: Colors.white,
+                foregroundColor: TeraColors.actionBlue,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text(
+                'Lengkapi',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
-            child: const Text('Lengkapi', style: TextStyle(fontSize: 12)),
           ),
         ],
       ),
@@ -650,7 +686,7 @@ class _OfficialBankStripCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: TeraFontSize.subtitle,
                       fontWeight: FontWeight.w700,
                       color: TeraColors.primaryNavy,
                     ),
@@ -738,7 +774,7 @@ class _BankAccountTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TeraTextStyles.code(
-                  fontSize: 13.5,
+                  fontSize: TeraFontSize.subtitle,
                   fontWeight: FontWeight.w700,
                   color: TeraColors.primaryNavy,
                 ),
@@ -746,10 +782,18 @@ class _BankAccountTile extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: TeraColors.infoSoft,
-                borderRadius: BorderRadius.circular(8),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2.5),
+                  ),
+                ],
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -763,7 +807,7 @@ class _BankAccountTile extends StatelessWidget {
                   Text(
                     'Salin',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: TeraFontSize.description,
                       fontWeight: FontWeight.w700,
                       color: TeraColors.actionBlue,
                     ),
@@ -850,7 +894,7 @@ class _InvoiceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TeraTextStyles.code(
-                          fontSize: 13,
+                          fontSize: TeraFontSize.subtitle,
                           fontWeight: FontWeight.w700,
                           color: TeraColors.primaryNavy,
                         ),
@@ -861,7 +905,7 @@ class _InvoiceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: TeraFontSize.description,
                           color: TeraColors.textSecondary,
                         ),
                       ),
@@ -884,7 +928,7 @@ class _InvoiceCard extends StatelessWidget {
               Text(
                 CurrencyFormatter.format(invoice.totalKewajiban),
                 style: TeraTextStyles.currency(
-                  fontSize: 18,
+                  fontSize: TeraFontSize.title,
                   fontWeight: FontWeight.w800,
                   color: TeraColors.primaryNavy,
                 ),
@@ -941,7 +985,7 @@ class _InvoiceCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: TeraFontSize.description,
                             fontWeight: FontWeight.w600,
                             color: isUnpaid
                                 ? TeraColors.warningDark
@@ -969,7 +1013,7 @@ class _InvoiceCard extends StatelessWidget {
                     icon: const Icon(Icons.payments_outlined, size: 16),
                     label: const Text(
                       'Bayar',
-                      style: TextStyle(fontSize: 12.5),
+                      style: TextStyle(fontSize: TeraFontSize.description),
                     ),
                   ),
                 )
@@ -985,13 +1029,27 @@ class _InvoiceCard extends StatelessWidget {
                   ),
                 )
               else
-                SizedBox(
+                Container(
                   height: 36,
-                  child: OutlinedButton.icon(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: TextButton.icon(
                     onPressed: onReceiptTap,
-                    style: OutlinedButton.styleFrom(
+                    style: TextButton.styleFrom(
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
+                      backgroundColor: Colors.white,
+                      foregroundColor: TeraColors.actionBlue,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(11),
                       ),
@@ -999,7 +1057,10 @@ class _InvoiceCard extends StatelessWidget {
                     icon: const Icon(Icons.download_outlined, size: 15),
                     label: const Text(
                       'Kwitansi',
-                      style: TextStyle(fontSize: 12),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

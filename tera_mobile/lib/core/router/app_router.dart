@@ -4,7 +4,6 @@ import '../../features/auth/models/auth_models.dart';
 import '../../features/auth/screens/forgot_password_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
-import '../../main.dart';
 import '../../features/auth/screens/reset_password_screen.dart';
 import '../../features/auth/screens/splash_screen.dart';
 import '../../features/auth/screens/verify_otp_screen.dart';
@@ -196,7 +195,6 @@ class AppRouter {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => const ProfileScreen(),
-          builder: (_) => const MainNavigationShell(),
         );
 
       default:
