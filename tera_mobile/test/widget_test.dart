@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:tera_mobile/core/router/app_router.dart';
+import 'package:tera_mobile/core/state/auth_store.dart';
+import 'package:tera_mobile/core/state/toast_store.dart';
+import 'package:tera_mobile/core/theme/tera_theme.dart';
+import 'package:tera_mobile/features/auth/screens/splash_screen.dart';
 import 'package:tera_mobile/main.dart';
 import 'package:tera_mobile/models/cart_models.dart';
 import 'package:tera_mobile/models/catalog_cart_state.dart';
@@ -9,38 +13,189 @@ import 'package:tera_mobile/screens/unit_catalog_screen.dart';
 
 void main() {
   setUp(() {
+    ToastStore.dismiss();
+    AuthStore.instance.logout();
     CatalogCartState.instance.resetDefaults();
   });
 
-  testWidgets('Modul 3 renders exact Marta AppBar & 5-tab navbar (default Unit)', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MyApp());
-
-    // AppBar persis branch marta (nama PIC + bell notifikasi)
-    expect(find.text('Jack Karabiner'), findsOneWidget);
-    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
-
-    // Default terbuka di tab Unit (tanpa Favorit & tanpa Rekomendasi B2B)
-    expect(find.text('Perangkat Siap Sewa'), findsOneWidget);
-    expect(find.text('12 model'), findsOneWidget);
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Unit'), findsOneWidget);
-    expect(find.text('Keranjang'), findsOneWidget);
-    expect(find.text('Angsuran'), findsOneWidget);
-    expect(find.text('Riwayat'), findsOneWidget);
-    expect(find.text('Favorit'), findsNothing);
-    expect(find.text('Rekomendasi B2B'), findsNothing);
-
-    // Pindah ke tab Keranjang
-    await tester.tap(find.text('Keranjang'));
-    await tester.pumpAndSettle();
-    expect(find.text('Keranjang Sewa'), findsOneWidget);
-    expect(find.text('Rp 71.400.000'), findsOneWidget);
-    expect(find.text('Otomatis dari Profil Akun'), findsOneWidget);
-    expect(find.text('+ Daftar PT Baru'), findsNothing);
+  tearDown(() {
+    ToastStore.dismiss();
   });
 
+  // ---- Modul 1: Auth & Onboarding Tests ----
+  testWidgets('Splash screen renders brand and navigates to Login', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TeraTheme.lightTheme,
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: const SplashScreen(
+          splashDuration: Duration(milliseconds: 300),
+        ),
+      ),
+    );
+
+    expect(find.text('TERA'), findsOneWidget);
+    expect(find.text('PT Utama Telekomindo'), findsOneWidget);
+    expect(
+      find.text('Penyewaan Perangkat Radio &\nJaringan Enterprise'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk Akun'), findsOneWidget);
+    expect(find.text('Masuk Sekarang'), findsOneWidget);
+  });
+
+  testWidgets('Login validates empty fields and navigates to Register & Forgot', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const TeraApp(initialRoute: AppRoutes.login),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Masuk Sekarang'));
+    await tester.tap(find.text('Masuk Sekarang'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email perusahaan wajib diisi'), findsOneWidget);
+    expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Lupa Kata Sandi?'));
+    await tester.tap(find.text('Lupa Kata Sandi?'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lupa Kata Sandi?'), findsOneWidget);
+    expect(find.text('Atur ulang kata sandi akun Anda.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Kembali ke Halaman Masuk'));
+    await tester.tap(find.text('Kembali ke Halaman Masuk'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Daftar Akun Baru'));
+    await tester.tap(find.text('Daftar Akun Baru'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daftar Akun'), findsOneWidget);
+    expect(find.text('Buat akun mitra resmi TERA'), findsOneWidget);
+  });
+
+  testWidgets('Register -> Verify OTP -> Unified Home Shell end-to-end flow', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const TeraApp(initialRoute: AppRoutes.register),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(6));
+
+    await tester.enterText(fields.at(0), 'Jack Karabiner');
+    await tester.enterText(fields.at(1), 'PT Karya Nusantara Mandiri');
+    await tester.enterText(fields.at(2), 'jack.karabiner@karyanusantara.co.id');
+    await tester.enterText(fields.at(3), '81234567890');
+    await tester.enterText(fields.at(4), 'TeraAman2025');
+    await tester.enterText(fields.at(5), 'TeraAman2025');
+
+    final checkbox = find.byType(Checkbox);
+    await tester.ensureVisible(checkbox);
+    await tester.tap(checkbox);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Daftar Sekarang'));
+    await tester.tap(find.text('Daftar Sekarang'));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verifikasi Kode OTP'), findsOneWidget);
+    expect(find.text('jack.karabiner@karyanusantara.co.id'), findsOneWidget);
+
+    final otpBoxes = find.byType(TextField);
+    expect(otpBoxes, findsNWidgets(8));
+    const digits = ['8', '4', '2', '9', '1', '0', '5', '7'];
+    for (var i = 0; i < 8; i++) {
+      await tester.enterText(otpBoxes.at(i), digits[i]);
+    }
+    await tester.pumpAndSettle();
+
+    ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold)),
+    ).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Verifikasi & Masuk'));
+    await tester.tap(find.text('Verifikasi & Masuk'));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(AuthStore.instance.isAuthenticated, isTrue);
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Angsuran'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
+  });
+
+  testWidgets('Forgot Password -> OTP Reset -> Reset Password -> Login flow', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const TeraApp(initialRoute: AppRoutes.forgotPassword),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextFormField).first,
+      'jack.karabiner@karyanusantara.co.id',
+    );
+    await tester.ensureVisible(find.text('Kirim Tautan Atur Ulang'));
+    await tester.tap(find.text('Kirim Tautan Atur Ulang'));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verifikasi Kode OTP'), findsOneWidget);
+    expect(find.text('Verifikasi & Atur Sandi'), findsOneWidget);
+
+    final otpBoxes = find.byType(TextField);
+    for (var i = 0; i < 8; i++) {
+      await tester.enterText(otpBoxes.at(i), '${i + 1}');
+    }
+    await tester.pumpAndSettle();
+
+    ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold)),
+    ).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Verifikasi & Atur Sandi'));
+    await tester.tap(find.text('Verifikasi & Atur Sandi'));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Atur Sandi Baru'), findsOneWidget);
+
+    final passwordFields = find.byType(TextFormField);
+    await tester.enterText(passwordFields.at(0), 'SandiBaru2025');
+    await tester.enterText(passwordFields.at(1), 'SandiBaru2025');
+    await tester.pumpAndSettle();
+
+    ScaffoldMessenger.of(
+      tester.element(find.byType(Scaffold)),
+    ).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
+    await tester.tap(find.text('Simpan Kata Sandi Baru'));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk Akun'), findsOneWidget);
+  });
+
+  // ---- Modul 3: Catalog & Cart Tests ----
   testWidgets('Catalog supports search, category filter, and Detail Screen', (
     WidgetTester tester,
   ) async {
@@ -53,26 +208,22 @@ void main() {
 
     expect(find.text('12 model'), findsOneWidget);
 
-    // Filter kategori Repeater (3 model)
     await tester.tap(find.text('Repeater').first);
     await tester.pumpAndSettle();
     expect(find.text('3 model'), findsOneWidget);
     expect(find.text('Repeater Hytera RD988S UHF'), findsOneWidget);
 
-    // Kembali ke Semua & cari "Icom"
     await tester.tap(find.text('Semua').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Icom');
     await tester.pumpAndSettle();
     expect(find.text('2 model'), findsOneWidget);
 
-    // Buka halaman Detail Perangkat full-page
     await tester.tap(find.text('Radio Rig Icom IC-2300H VHF').first);
     await tester.pumpAndSettle();
     expect(find.text('Detail Perangkat'), findsOneWidget);
     expect(find.text('Tambah ke Keranjang'), findsOneWidget);
 
-    // Tambah ke keranjang -> otomatis memicu callback ke Keranjang
     final beforeModels = CatalogCartState.instance.cartCount;
     await tester.tap(find.text('Tambah ke Keranjang'));
     await tester.pumpAndSettle();
@@ -91,27 +242,23 @@ void main() {
       ),
     );
 
-    // Default: 5x 450rb + 2x 1.85jt = 5.95jt/bln * 12 = Rp 71.400.000
     expect(find.text('Rp 71.400.000'), findsOneWidget);
     expect(find.text('PT Karya Nusantara Mandiri'), findsOneWidget);
+    expect(find.text('Kembali'), findsOneWidget);
 
-    // Tambah +1 item pertama (CP1660 jadi 6 -> Rp 76.800.000)
-    await tester.tap(find.byIcon(Icons.add_rounded).at(1));
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
     expect(find.text('Rp 76.800.000'), findsOneWidget);
 
-    // Kurangi -1 kembali ke 5 (Rp 71.400.000)
     await tester.tap(find.byIcon(Icons.remove_rounded).first);
     await tester.pumpAndSettle();
     expect(find.text('Rp 71.400.000'), findsOneWidget);
 
-    // Ubah ke Beli Lepas: 5x 4.25jt + 2x 28.5jt = Rp 78.250.000
     await tester.ensureVisible(find.text('Beli Lepas'));
     await tester.tap(find.text('Beli Lepas'));
     await tester.pumpAndSettle();
     expect(find.text('Rp 78.250.000'), findsOneWidget);
 
-    // Kembali ke Kontrak Sewa & submit
     await tester.tap(find.text('Kontrak Sewa'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kirim Pengajuan'));
@@ -152,20 +299,68 @@ void main() {
     expect(CatalogCartState.instance.submittedRequests, isEmpty);
   });
 
-  testWidgets('Catalog & Cart render cleanly on 360x780 viewport', (
-    WidgetTester tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 780);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  // ---- Modul 4: Integrated 5-Tab Shell + Angsuran + Riwayat & SLA + Contract Detail ----
+  testWidgets(
+    'Integrated 5-tab shell connects Angsuran, Riwayat & SLA, Contract Detail & Upload',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const TeraApp(initialRoute: AppRoutes.home));
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-    expect(find.text('Unit Siap Deploy & Terkalibrasi'), findsOneWidget);
+      // Verify all 5 tabs exist on bottom nav
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Unit'), findsOneWidget);
+      expect(find.text('Keranjang'), findsOneWidget);
+      expect(find.text('Angsuran'), findsOneWidget);
+      expect(find.text('Riwayat'), findsOneWidget);
 
-    await tester.tap(find.text('Keranjang'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kirim Pengajuan'), findsOneWidget);
-  });
+      // Switch to Tab 3: Angsuran (Modul 4)
+      await tester.tap(find.text('Angsuran'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ringkasan Angsuran'), findsOneWidget);
+      expect(find.text('Rekening Resmi TERA'), findsOneWidget);
+
+      // Switch to Tab 4: Riwayat & SLA (Modul 4)
+      await tester.tap(find.text('Riwayat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ringkasan Riwayat'), findsOneWidget);
+      expect(find.text('Detail Kontrak'), findsWidgets);
+
+      // Navigate to Contract Detail (/contracts/:id) & test Upload Dokumen
+      await tester.tap(find.text('Detail Kontrak').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Kontrak'), findsOneWidget);
+      expect(find.text('Unduh Dokumen Penawaran / Kontrak'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Penawaran & Upload Dokumen'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Upload Dokumen'), findsOneWidget);
+
+      await tester.tap(find.text('Contoh PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text('Terunggah'), findsOneWidget);
+      ToastStore.dismiss();
+      await tester.pumpAndSettle();
+
+      // Navigate back to Riwayat & open web-aligned SLA Claim Sheet
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Ringkasan Riwayat'), findsOneWidget);
+
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold).first),
+      ).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('SLA').first);
+      await tester.tap(find.text('SLA').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Laporkan Gangguan / Klaim Garansi SLA'), findsOneWidget);
+      expect(find.text('KONTRAK AKTIF & PERANGKAT TERDAMPAK'), findsOneWidget);
+      expect(find.text('Kirim Tiket SLA'), findsOneWidget);
+    },
+  );
 }
