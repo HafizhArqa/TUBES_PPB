@@ -1,110 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/api/tera_repository.dart';
+import '../core/router/app_router.dart';
+import '../core/state/auth_store.dart';
+import '../core/state/tera_sync_service.dart';
+import '../core/state/toast_store.dart';
 import '../models/app_state.dart';
 
-// Toast notifikasi melayang di atas layar (hilang otomatis 3 detik)
+// Toast notifikasi melayang di atas layar (terpadu via ToastStore)
 
 void showFlashToast(
   BuildContext context,
   String message, {
   bool isSuccess = true,
 }) {
-  final overlay = Overlay.of(context, rootOverlay: true);
-  late OverlayEntry entry;
-
-  entry = OverlayEntry(
-    builder: (ctx) => Positioned(
-      top: MediaQuery.of(ctx).padding.top + kToolbarHeight + 10,
-      left: 16,
-      right: 16,
-      child: Material(
-        color: Colors.transparent,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: -20, end: 0),
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          builder: (context, offsetY, child) {
-            return Transform.translate(
-              offset: Offset(0, offsetY),
-              child: child,
-            );
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isSuccess
-                    ? AppColors.greenSuccess.withValues(alpha: 0.4)
-                    : AppColors.redDanger.withValues(alpha: 0.4),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.14),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: isSuccess ? AppColors.greenSoft : AppColors.redSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isSuccess
-                        ? Icons.check_rounded
-                        : Icons.error_outline_rounded,
-                    color:
-                        isSuccess ? AppColors.greenSuccess : AppColors.redDanger,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    message,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () {
-                    if (entry.mounted) entry.remove();
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: const Padding(
-                    padding: EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  overlay.insert(entry);
-  Future.delayed(const Duration(seconds: 3), () {
-    if (entry.mounted) {
-      entry.remove();
-    }
-  });
+  if (isSuccess) {
+    ToastStore.showSuccess(context, message);
+  } else {
+    ToastStore.showError(context, message);
+  }
 }
 
 // Popup konfirmasi saat user mau keluar dari akun
@@ -185,9 +100,29 @@ class LogoutConfirmDialog extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      showFlashToast(context, 'Anda berhasil keluar dari sesi.');
+                    onPressed: () async {
+                      final rootNav = Navigator.of(context, rootNavigator: true);
+                      TeraRepository? repo;
+                      try {
+                        repo = Provider.of<TeraRepository>(context, listen: false);
+                      } catch (_) {
+                        repo = null;
+                      }
+                      if (repo != null) {
+                        await TeraSyncService.signOutAll(context);
+                      } else {
+                        AuthStore.instance.logout();
+                      }
+                      if (rootNav.mounted) {
+                        rootNav.pushNamedAndRemoveUntil(
+                          AppRoutes.login,
+                          (_) => false,
+                        );
+                        showFlashToast(
+                          rootNav.context,
+                          'Anda berhasil keluar dari sesi.',
+                        );
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.redDanger,

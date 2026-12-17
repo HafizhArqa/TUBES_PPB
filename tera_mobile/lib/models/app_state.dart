@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/api/api_models.dart' as api;
 
 enum NotificationType { offer, invoice, sla }
 
@@ -67,6 +68,13 @@ class AppState extends ChangeNotifier {
 
   // Jumlah item di keranjang
   int cartCount = 2;
+
+  // Data sinkronisasi live dari Supabase (digunakan oleh HomeScreen & ProfileScreen)
+  bool isSyncedWithBackend = false;
+  api.DashboardSummaryDto? dashboardSummary;
+  List<api.KontrakSewaDto> recentContracts = const <api.KontrakSewaDto>[];
+  List<api.UnitDto> backendUnits = const <api.UnitDto>[];
+  final Map<String, int> notificationRemoteIds = <String, int>{};
 
   // Daftar notifikasi dummy
   final List<NotificationItem> notifications = [
@@ -183,7 +191,11 @@ class AppState extends ChangeNotifier {
       notifications.where((n) => !n.isRead).length;
 
   String get initials {
-    final parts = picName.trim().split(RegExp(r'\s+'));
+    final parts = picName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return 'JK';
     if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
@@ -233,5 +245,106 @@ class AppState extends ChangeNotifier {
   void addToCart() {
     cartCount++;
     notifyListeners();
+  }
+
+  /// Hydrates [AppState] with live Supabase session, company, dashboard, & notification data.
+  void syncFromBackend({
+    required api.AuthSessionDto session,
+    api.PelangganDto? activeCompany,
+    api.DashboardSummaryDto? dashboard,
+    List<api.NotificationItemDto>? remoteNotifications,
+    List<api.UnitDto>? units,
+  }) {
+    isSyncedWithBackend = true;
+    final company = activeCompany ??
+        session.companies
+            .where((c) => c.idPelanggan == session.activePelangganId)
+            .firstOrNull;
+
+    picName = session.user.nama.isNotEmpty ? session.user.nama : 'Mitra TERA';
+    username = session.user.username;
+    picEmail = session.user.email;
+    picWhatsapp = session.user.telepon.isNotEmpty
+        ? session.user.telepon
+        : (company?.telepon ?? '');
+
+    if (company != null) {
+      companyName = company.namaPerusahaan;
+      companyNpwp = company.npwp;
+      companyAddress = company.alamat;
+      companyPhone = company.teleponKantor.isNotEmpty
+          ? company.teleponKantor
+          : company.telepon;
+    }
+
+    if (dashboard != null) {
+      dashboardSummary = dashboard;
+      recentContracts = dashboard.recentContracts;
+      cartCount = dashboard.cartCount;
+    }
+
+    if (units != null) {
+      backendUnits = units;
+    }
+
+    if (remoteNotifications != null) {
+      notifications.clear();
+      notificationRemoteIds.clear();
+      for (final n in remoteNotifications) {
+        final localId = 'remote-${n.id}';
+        notificationRemoteIds[localId] = n.id;
+        notifications.add(
+          NotificationItem(
+            id: localId,
+            type: switch (n.type) {
+              api.NotificationType.penawaran => NotificationType.offer,
+              api.NotificationType.tagihan => NotificationType.invoice,
+              api.NotificationType.sla => NotificationType.sla,
+              api.NotificationType.info => NotificationType.offer,
+            },
+            badgeTitle: switch (n.type) {
+              api.NotificationType.penawaran => 'Pembaruan Penawaran',
+              api.NotificationType.tagihan => 'Tagihan Aktif',
+              api.NotificationType.sla => 'Layanan SLA',
+              api.NotificationType.info => 'Informasi TERA',
+            },
+            title: n.title,
+            summary: n.body,
+            timeAgo: _formatRelativeTime(n.createdAt),
+            docCode: n.contractId != null ? 'REQ-${n.contractId}' : 'TERA',
+            actionLabel: n.ctaLabel,
+            isRead: n.isRead,
+            details: <String, String>{
+              'Judul': n.title,
+              'Perusahaan': companyName,
+              'Status': n.isRead ? 'Sudah Dibaca' : 'Baru',
+              'Rute Terkait': n.targetRoute,
+            },
+            note: n.body,
+          ),
+        );
+      }
+    }
+
+    notifyListeners();
+  }
+
+  /// Resets backend-synced fields on logout.
+  void clearBackendSession() {
+    isSyncedWithBackend = false;
+    dashboardSummary = null;
+    recentContracts = const <api.KontrakSewaDto>[];
+    backendUnits = const <api.UnitDto>[];
+    notificationRemoteIds.clear();
+    notifyListeners();
+  }
+
+  static String _formatRelativeTime(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return 'Baru saja';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m lalu';
+    if (diff.inHours < 24) return '${diff.inHours}j lalu';
+    if (diff.inDays == 1) return 'Kemarin';
+    return '${diff.inDays} hari lalu';
   }
 }

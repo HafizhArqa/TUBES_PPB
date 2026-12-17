@@ -8,11 +8,11 @@ class AppColors {
   static const Color primaryBlueDark = Color(0xFF154EC4);
   static const Color primaryBlueSoft = Color(0xFFEFF5FF);
 
-  // Warna background & garis batas
-  static const Color scaffoldBg = Color(0xFFF7F9FC);
+  // Warna background & garis batas (kontras jelas dengan card pure white #FFFFFF)
+  static const Color scaffoldBg = Color(0xFFEEF2F7);
   static const Color cardBg = Colors.white;
-  static const Color border = Color(0xFFEDF1F7);
-  static const Color divider = Color(0xFFF1F5F9);
+  static const Color border = Color(0xFFDCE4EE);
+  static const Color divider = Color(0xFFE9EFF6);
 
   // Warna status (sukses, peringatan, bahaya)
   static const Color greenSuccess = Color(0xFF10B981);
@@ -47,4 +47,14 @@ class AppColors {
           offset: const Offset(0, 2),
         ),
       ];
+}
+
+/// Standar 3 kategori ukuran font konsisten seluruh aplikasi TERA:
+/// - [title] (Judul) = 17.0
+/// - [subtitle] (Sub Judul) = 14.0
+/// - [description] (Deskripsi) = 12.0
+abstract final class AppFontSize {
+  static const double title = 17.0;
+  static const double subtitle = 14.0;
+  static const double description = 12.0;
 }

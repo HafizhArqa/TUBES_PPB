@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/state/company_store.dart';
 import '../models/app_state.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/tera_brand_header.dart';
 import 'edit_pic_screen.dart';
 import 'edit_company_screen.dart';
 import 'security_password_screen.dart';
@@ -24,87 +28,100 @@ class _ProfileScreenState extends State<ProfileScreen> {
       listenable: AppState.instance,
       builder: (context, _) {
         final state = AppState.instance;
+        CompanyStore? companyStore;
+        try {
+          companyStore = context.watch<CompanyStore>();
+        } catch (_) {
+          companyStore = null;
+        }
+        final hasCompanyName = state.companyName.trim().isNotEmpty;
+        final hasNpwp = state.companyNpwp.trim().isNotEmpty;
+        final hasPhone = state.picWhatsapp.trim().isNotEmpty ||
+            state.companyPhone.trim().isNotEmpty;
+        final hasAddress = state.companyAddress.trim().isNotEmpty;
+        final completedCount = companyStore?.activePelanggan != null
+            ? companyStore!.completedFieldCount
+            : (hasCompanyName ? 1 : 0) +
+                (hasNpwp ? 1 : 0) +
+                (hasPhone ? 1 : 0) +
+                (hasAddress ? 1 : 0);
+        final isComplete = completedCount >= 4;
+        final progressValue = (completedCount / 4.0).clamp(0.0, 1.0);
 
-        return Scaffold(
-          backgroundColor: AppColors.scaffoldBg,
-          appBar: AppBar(
-            backgroundColor: AppColors.scaffoldBg,
-            foregroundColor: AppColors.textPrimary,
-            elevation: 0,
-            title: const Text(
-              'Profil Akun',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Scaffold(
+            backgroundColor: TeraBrandHeader.headerColor,
+            body: Column(
               children: [
-                // Card identitas akun & progress kelengkapan profil
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppColors.cardShadow,
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
+                TeraSubPageHeader(
+                  title: 'Profil Akun',
+                  subtitle: state.companyName.isNotEmpty
+                      ? state.companyName
+                      : 'Portal Klien TERA',
+                ),
+                Expanded(
+                  child: TeraCurvedContentSheet(
+                    backgroundColor: AppColors.scaffoldBg,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Avatar inisial + ikon centang terverifikasi
-                          Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 54,
-                                height: 54,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      AppColors.navyDark,
-                                      AppColors.primaryBlue,
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    state.initials,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                          // Card identitas akun & progress kelengkapan profil
+                          Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: AppColors.border),
+                              boxShadow: AppColors.cardShadow,
+                            ),
+                            child: Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    // Avatar inisial flat solid-blue (selaras dengan Dashboard)
+                                    Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Container(
+                                          width: 54,
+                                          height: 54,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primaryBlue,
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              state.initials,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          bottom: -2,
+                                          right: -2,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(2),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.white,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.check_circle_rounded,
+                                              size: 16,
+                                              color: AppColors.greenSuccess,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                bottom: -2,
-                                right: -2,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.check_circle_rounded,
-                                    size: 16,
-                                    color: AppColors.greenSuccess,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -115,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 17,
+                                    fontSize: AppFontSize.title,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.3,
                                     color: AppColors.textPrimary,
@@ -125,7 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Text(
                                   state.picEmail,
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppFontSize.description,
                                     color: AppColors.textSecondary,
                                   ),
                                   maxLines: 1,
@@ -160,7 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppFontSize.subtitle,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.textPrimary,
                                     ),
@@ -170,12 +187,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text(
-                                      '4/4 Lengkap',
+                                    Text(
+                                      isComplete
+                                          ? '4/4 Lengkap'
+                                          : '$completedCount/4 Belum Lengkap',
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppFontSize.description,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.greenDark,
+                                        color: isComplete
+                                            ? AppColors.greenDark
+                                            : AppColors.amberDark,
                                       ),
                                     ),
                                     const SizedBox(width: 2),
@@ -193,12 +214,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             const SizedBox(height: 8),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
-                              child: const LinearProgressIndicator(
-                                value: 1.0,
+                              child: LinearProgressIndicator(
+                                value: progressValue,
                                 minHeight: 5,
                                 backgroundColor: AppColors.scaffoldBg,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColors.greenSuccess,
+                                  isComplete
+                                      ? AppColors.greenSuccess
+                                      : AppColors.amberWarning,
                                 ),
                               ),
                             ),
@@ -212,10 +235,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _buildVerifiedPill('Nama PT Terverifikasi'),
-                            _buildVerifiedPill('NPWP Valid (16 Digit)'),
-                            _buildVerifiedPill('WhatsApp Aktif'),
-                            _buildVerifiedPill('Alamat Kantor Site'),
+                            _buildStatusPill(
+                              hasCompanyName
+                                  ? 'Nama PT Terverifikasi'
+                                  : 'Nama PT Belum Diisi',
+                              verified: hasCompanyName,
+                            ),
+                            _buildStatusPill(
+                              hasNpwp ? 'NPWP Tersimpan' : 'NPWP Belum Diisi',
+                              verified: hasNpwp,
+                            ),
+                            _buildStatusPill(
+                              hasPhone
+                                  ? 'WhatsApp Aktif'
+                                  : 'WhatsApp Belum Diisi',
+                              verified: hasPhone,
+                            ),
+                            _buildStatusPill(
+                              hasAddress
+                                  ? 'Alamat Kantor Site'
+                                  : 'Alamat Belum Diisi',
+                              verified: hasAddress,
+                            ),
                           ],
                         ),
                       ],
@@ -295,18 +336,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 20),
 
-                // Tombol keluar akun
-                SizedBox(
+                // Tombol keluar akun (pure white + border tipis + shadow halus + icon/teks merah)
+                Container(
                   width: double.infinity,
                   height: 50,
-                  child: OutlinedButton.icon(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: TextButton.icon(
                     onPressed: () => LogoutConfirmDialog.show(context),
-                    style: OutlinedButton.styleFrom(
+                    style: TextButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppColors.redDanger,
-                      side: BorderSide(
-                        color: AppColors.redDanger.withValues(alpha: 0.25),
-                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -315,7 +365,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     label: const Text(
                       'Keluar dari Portal Klien',
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSize.subtitle,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -327,9 +377,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Text(
                     'TERA Client Portal • PT Utama Telekomindo v1.0',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppFontSize.description,
                       color: AppColors.textMuted.withValues(alpha: 0.9),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
                   ),
                 ),
               ],
@@ -340,28 +395,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildVerifiedPill(String label) {
+  Widget _buildStatusPill(String label, {required bool verified}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.greenSoft,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.check_circle_rounded,
+          Icon(
+            verified ? Icons.check_circle_rounded : Icons.error_outline_rounded,
             size: 13,
-            color: AppColors.greenSuccess,
+            color: verified ? AppColors.greenDark : const Color(0xFFD97706),
           ),
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.greenDark,
+              fontWeight: FontWeight.w700,
+              color: verified ? AppColors.greenDark : const Color(0xFFD97706),
             ),
           ),
         ],
@@ -375,7 +438,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Text(
         title,
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: AppFontSize.description,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.8,
           color: AppColors.textSecondary,
@@ -448,7 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: Text(
                           title,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: AppFontSize.subtitle,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
@@ -482,7 +545,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSize.description,
                         color: AppColors.textSecondary,
                       ),
                       maxLines: 1,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/tera_brand_header.dart';
 
 class HelpCenterScreen extends StatelessWidget {
   const HelpCenterScreen({super.key});
@@ -11,50 +12,40 @@ class HelpCenterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: AppColors.scaffoldBg,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        title: const Text(
-          'Pusat Bantuan TERA',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: TeraBrandHeader.headerColor,
+        body: Column(
           children: [
-            // Card hero layanan dukungan pelanggan
-            Container(
-              width: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF0B1C38),
-                    Color(0xFF143C8A),
-                    Color(0xFF1D63ED),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.24),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
+            const TeraSubPageHeader(
+              title: 'Pusat Bantuan TERA',
+              subtitle: 'Support PT Utama Telekomindo',
+            ),
+            Expanded(
+              child: TeraCurvedContentSheet(
+                backgroundColor: AppColors.scaffoldBg,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Card hero layanan dukungan pelanggan (biru solid selaras Dashboard)
+                      Container(
+                        width: double.infinity,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryBlue,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primaryBlue
+                                  .withValues(alpha: 0.22),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
               child: Stack(
                 children: [
                   Positioned(
@@ -97,33 +88,19 @@ class HelpCenterScreen extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 5,
+                                vertical: 4.5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
+                                color: Colors.white,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                ),
                               ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.circle,
-                                    size: 7,
-                                    color: Color(0xFF34D399),
-                                  ),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Admin Online',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                              child: const Text(
+                                'Admin Online',
+                                style: TextStyle(
+                                  color: AppColors.greenDark,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ],
@@ -133,7 +110,7 @@ class HelpCenterScreen extends StatelessWidget {
                           'Ada yang bisa kami bantu?',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 19,
+                            fontSize: AppFontSize.title,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
                           ),
@@ -143,7 +120,7 @@ class HelpCenterScreen extends StatelessWidget {
                           'Support PT Utama Telekomindo',
                           style: TextStyle(
                             color: Color(0xFFBFDBFE),
-                            fontSize: 12.5,
+                            fontSize: AppFontSize.description,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -152,7 +129,7 @@ class HelpCenterScreen extends StatelessWidget {
                           'Hubungi tim kami lewat WhatsApp atau Email untuk bantuan teknis perangkat, penawaran sewa, dan layanan pelanggan.',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.86),
-                            fontSize: 12.5,
+                            fontSize: AppFontSize.description,
                             height: 1.45,
                           ),
                         ),
@@ -182,7 +159,7 @@ class HelpCenterScreen extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11.5,
+                                    fontSize: AppFontSize.description,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -227,7 +204,7 @@ class HelpCenterScreen extends StatelessWidget {
               child: Text(
                 'KANAL KONTAK RESMI',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFontSize.description,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 0.8,
                   color: AppColors.textSecondary,
@@ -278,7 +255,7 @@ class HelpCenterScreen extends StatelessWidget {
                             Text(
                               'WhatsApp Hotline Admin',
                               style: TextStyle(
-                                fontSize: 14.5,
+                                fontSize: AppFontSize.subtitle,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
                               ),
@@ -287,7 +264,7 @@ class HelpCenterScreen extends StatelessWidget {
                             Text(
                               'Konsultasi sewa, teknis unit & klaim SLA',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.description,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -354,8 +331,19 @@ class HelpCenterScreen extends StatelessWidget {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryBlueSoft,
-                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0F172A)
+                                      .withValues(alpha: 0.08),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2.5),
+                                ),
+                              ],
                             ),
                             child: const Row(
                               children: [
@@ -406,7 +394,7 @@ class HelpCenterScreen extends StatelessWidget {
                       label: const Text(
                         'Chat WhatsApp Admin',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppFontSize.subtitle,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -461,7 +449,7 @@ class HelpCenterScreen extends StatelessWidget {
                             Text(
                               'Email Resmi & Administrasi',
                               style: TextStyle(
-                                fontSize: 14.5,
+                                fontSize: AppFontSize.subtitle,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
                               ),
@@ -470,7 +458,7 @@ class HelpCenterScreen extends StatelessWidget {
                             Text(
                               'Penawaran harga, faktur & dokumen B2B',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppFontSize.description,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -535,8 +523,19 @@ class HelpCenterScreen extends StatelessWidget {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryBlueSoft,
-                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0F172A)
+                                      .withValues(alpha: 0.08),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2.5),
+                                ),
+                              ],
                             ),
                             child: const Row(
                               children: [
@@ -579,7 +578,7 @@ class HelpCenterScreen extends StatelessWidget {
                       label: const Text(
                         'Kirim Email',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppFontSize.subtitle,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -591,7 +590,12 @@ class HelpCenterScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
   }
 
   Widget _buildServiceHighlight({
@@ -628,7 +632,7 @@ class HelpCenterScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.subtitle,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
@@ -638,7 +642,7 @@ class HelpCenterScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppFontSize.description,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -690,7 +694,7 @@ class HelpCenterScreen extends StatelessWidget {
                   const Text(
                     'Kirim Email ke Admin TERA',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFontSize.title,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
                     ),
@@ -699,7 +703,7 @@ class HelpCenterScreen extends StatelessWidget {
                   const Text(
                     'Kepada: $_emailAddress',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppFontSize.description,
                       color: AppColors.textSecondary,
                     ),
                   ),

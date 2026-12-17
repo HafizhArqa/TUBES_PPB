@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/api/api_models.dart';
+import '../core/api/tera_repository.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/tera_brand_header.dart';
 
 // Halaman ubah kata sandi akun
 class SecurityPasswordScreen extends StatefulWidget {
@@ -12,13 +17,14 @@ class SecurityPasswordScreen extends StatefulWidget {
 
 class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _currentCtrl = TextEditingController(text: 'rahasia123456');
+  final _currentCtrl = TextEditingController();
   final _newCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
 
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -28,48 +34,82 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
     super.dispose();
   }
 
-  // Validasi input lalu simpan kata sandi baru dan kembali ke profil
-  void _updatePassword() {
-    if (!_formKey.currentState!.validate()) return;
+  // Validasi input lalu simpan kata sandi baru ke Supabase Auth dan kembali ke profil
+  Future<void> _updatePassword() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
+
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
+
+    if (repo != null && repo.isLiveBackend) {
+      setState(() => _isSaving = true);
+      try {
+        await repo.updatePassword(
+          currentPassword: _currentCtrl.text,
+          newPassword: _newCtrl.text,
+          newPasswordConfirmation: _confirmCtrl.text,
+        );
+        if (!mounted) return;
+        Navigator.pop(context);
+        showFlashToast(context, 'Kata sandi akun berhasil diperbarui.');
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(context, e.message, isSuccess: false);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(
+          context,
+          'Gagal memperbarui kata sandi.',
+          isSuccess: false,
+        );
+      }
+      return;
+    }
+
     Navigator.pop(context);
     showFlashToast(context, 'Kata sandi akun berhasil diperbarui.');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: AppColors.scaffoldBg,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        title: const Text(
-          'Keamanan & Kata Sandi',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppColors.cardShadow,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: TeraBrandHeader.headerColor,
+        body: Column(
+          children: [
+            const TeraSubPageHeader(
+              title: 'Keamanan & Kata Sandi',
+              subtitle: 'Perlindungan akses portal akun',
             ),
+            Expanded(
+              child: TeraCurvedContentSheet(
+                backgroundColor: AppColors.scaffoldBg,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  child: Form(
+                    key: _formKey,
+                    child: Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: AppColors.cardShadow,
+                      ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Perbarui Kata Sandi',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSize.title,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
@@ -78,7 +118,7 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
                 const Text(
                   'Gunakan kombinasi minimal 8 karakter, angka, dan simbol untuk melindungi akses portal perusahaan Anda.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.description,
                     color: AppColors.textSecondary,
                     height: 1.45,
                   ),
@@ -131,7 +171,11 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
             ),
           ),
         ),
-      ),
+                ),
+              ),
+            ),
+          ],
+        ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         decoration: const BoxDecoration(
@@ -143,7 +187,7 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
           child: SizedBox(
             height: 48,
             child: ElevatedButton(
-              onPressed: _updatePassword,
+              onPressed: _isSaving ? null : _updatePassword,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryBlue,
                 foregroundColor: Colors.white,
@@ -152,13 +196,26 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Perbarui Kata Sandi',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Perbarui Kata Sandi',
+                      style: TextStyle(
+                        fontSize: AppFontSize.subtitle,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -169,7 +226,7 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: AppFontSize.subtitle,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
@@ -184,47 +241,66 @@ class _SecurityPasswordScreenState extends State<SecurityPasswordScreen> {
     required VoidCallback onToggle,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
-      obscureText: obscure,
-      validator: validator,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textPrimary,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
-        prefixIcon: const Icon(
-          Icons.lock_outline_rounded,
-          size: 20,
-          color: AppColors.textSecondary,
+      child: TextFormField(
+        controller: controller,
+        obscureText: obscure,
+        validator: validator,
+        style: const TextStyle(
+          fontSize: AppFontSize.subtitle,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textPrimary,
         ),
-        suffixIcon: IconButton(
-          icon: Icon(
-            obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: AppFontSize.description,
+          ),
+          prefixIcon: const Icon(
+            Icons.lock_outline_rounded,
             size: 20,
             color: AppColors.textSecondary,
           ),
-          onPressed: onToggle,
-        ),
-        filled: true,
-        fillColor: AppColors.scaffoldBg,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+          suffixIcon: IconButton(
+            icon: Icon(
+              obscure
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+            onPressed: onToggle,
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide:
+                const BorderSide(color: AppColors.primaryBlue, width: 1.4),
+          ),
         ),
       ),
     );

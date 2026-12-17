@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/api/api_models.dart';
+import '../core/api/tera_repository.dart';
+import '../core/state/company_store.dart';
+import '../core/state/tera_sync_service.dart';
 import '../models/app_state.dart';
+import '../models/catalog_cart_state.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/tera_brand_header.dart';
 
 class EditCompanyScreen extends StatefulWidget {
   const EditCompanyScreen({super.key});
@@ -19,6 +27,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
 
   // Status mode edit (awal tampil detail dulu, klik Edit di atas buat ubah)
   bool _isEditing = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -28,6 +37,11 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
     _npwpCtrl = TextEditingController(text: state.companyNpwp);
     _addressCtrl = TextEditingController(text: state.companyAddress);
     _phoneCtrl = TextEditingController(text: state.companyPhone);
+    // Automatically open edit mode if required B2B fields are still incomplete.
+    if (state.companyNpwp.trim().isEmpty ||
+        state.companyAddress.trim().isEmpty) {
+      _isEditing = true;
+    }
   }
 
   void _resetControllersToSaved() {
@@ -56,7 +70,8 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
     setState(() => _isEditing = false);
   }
 
-  void _handleSave() {
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
     if (!_isEditing) {
       showFlashToast(
         context,
@@ -66,11 +81,64 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
     }
 
     if (!_formKey.currentState!.validate()) return;
+
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
+
+    if (repo != null && repo.isLiveBackend) {
+      setState(() => _isSaving = true);
+      try {
+        final companyStore = context.read<CompanyStore>();
+        final picWhatsapp = AppState.instance.picWhatsapp.trim();
+        final phoneInput = _phoneCtrl.text.trim();
+        await companyStore.updateActiveCompanyProfile(
+          namaPerusahaan: _companyCtrl.text.trim(),
+          npwp: _npwpCtrl.text.trim(),
+          telepon: phoneInput.isNotEmpty ? phoneInput : picWhatsapp,
+          alamat: _addressCtrl.text.trim(),
+          teleponKantor: phoneInput,
+        );
+        if (!mounted) return;
+        await TeraSyncService.refreshActiveCompany(context);
+        if (!mounted) return;
+        setState(() {
+          _isSaving = false;
+          _isEditing = false;
+        });
+        showFlashToast(context, 'Data Perusahaan & NPWP berhasil disimpan.');
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(context, e.message, isSuccess: false);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(
+          context,
+          'Gagal menyimpan data perusahaan ke server.',
+          isSuccess: false,
+        );
+      }
+      return;
+    }
+
     AppState.instance.updateCompanyInfo(
       name: _companyCtrl.text.trim(),
       npwp: _npwpCtrl.text.trim(),
       address: _addressCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
+    );
+    CatalogCartState.instance.updateRegisteredCompany(
+      namaPerusahaan: _companyCtrl.text.trim(),
+      npwp: _npwpCtrl.text.trim(),
+      telepon: _phoneCtrl.text.trim().isNotEmpty
+          ? _phoneCtrl.text.trim()
+          : AppState.instance.picWhatsapp,
+      alamat: _addressCtrl.text.trim(),
     );
     setState(() => _isEditing = false);
     showFlashToast(context, 'Data Perusahaan & NPWP berhasil disimpan.');
@@ -83,78 +151,99 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
       builder: (context, _) {
         final state = AppState.instance;
 
-        return Scaffold(
-          backgroundColor: AppColors.scaffoldBg,
-          appBar: AppBar(
-            backgroundColor: AppColors.scaffoldBg,
-            foregroundColor: AppColors.textPrimary,
-            elevation: 0,
-            title: Text(
-              _isEditing ? 'Edit Perusahaan' : 'Profil Perusahaan & NPWP',
-              style: const TextStyle(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-            actions: [
-              if (!_isEditing)
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: TextButton.icon(
-                    onPressed: _startEditing,
-                    style: TextButton.styleFrom(
-                      backgroundColor: AppColors.primaryBlueSoft,
-                      foregroundColor: AppColors.primaryBlue,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    icon: const Icon(Icons.edit_outlined, size: 15),
-                    label: const Text(
-                      'Edit',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: TextButton(
-                    onPressed: _cancelEditing,
-                    style: TextButton.styleFrom(
-                      backgroundColor: AppColors.redSoft,
-                      foregroundColor: AppColors.redDanger,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    child: const Text(
-                      'Batal',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Scaffold(
+            backgroundColor: TeraBrandHeader.headerColor,
+            body: Column(
               children: [
+                TeraSubPageHeader(
+                  title: _isEditing
+                      ? 'Edit Perusahaan'
+                      : 'Profil Perusahaan & NPWP',
+                  subtitle: state.companyName.isNotEmpty
+                      ? state.companyName
+                      : 'Data legalitas B2B',
+                  trailing: !_isEditing
+                      ? InkWell(
+                          onTap: _startEditing,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0F172A)
+                                      .withValues(alpha: 0.14),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.edit_outlined,
+                                  size: 14,
+                                  color: AppColors.primaryBlue,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Edit',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: AppColors.primaryBlue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : InkWell(
+                          onTap: _cancelEditing,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF0F172A)
+                                      .withValues(alpha: 0.14),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Text(
+                              'Batal',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: AppColors.redDanger,
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+                Expanded(
+                  child: TeraCurvedContentSheet(
+                    backgroundColor: AppColors.scaffoldBg,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                      child: Column(
+                        children: [
                 // Banner info status verifikasi / mode edit
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -185,7 +274,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                                   ? 'Mode Edit Aktif'
                                   : 'NPWP Terverifikasi',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppFontSize.subtitle,
                                 fontWeight: FontWeight.bold,
                                 color: _isEditing
                                     ? AppColors.primaryBlue
@@ -198,7 +287,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                                   ? 'Perbaiki nama perusahaan, NPWP, alamat, atau telepon lalu tekan Simpan Data Perusahaan.'
                                   : 'Data perusahaan tersimpan. Tekan "Edit" di kanan atas kapan saja jika perlu perbaikan.',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppFontSize.description,
                                 color: _isEditing
                                     ? AppColors.navyMid
                                     : AppColors.greenDark,
@@ -220,6 +309,10 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
               ],
             ),
           ),
+                  ),
+                ),
+              ],
+            ),
           // Tombol simpan data perusahaan di bagian bawah
           bottomNavigationBar: Container(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -233,7 +326,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                 height: 48,
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _handleSave,
+                  onPressed: _isSaving ? null : _handleSave,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
@@ -242,16 +335,26 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Simpan Data Perusahaan',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Simpan Data Perusahaan',
+                          style: TextStyle(
+                            fontSize: AppFontSize.subtitle,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ),
+          ),
           ),
         );
       },
@@ -326,7 +429,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
               Text(
                 label,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppFontSize.description,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -338,7 +441,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                     child: Text(
                       value,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: AppFontSize.subtitle,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                         height: 1.4,
@@ -349,12 +452,13 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
+                        horizontal: 8,
+                        vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBlueSoft,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
                       ),
                       child: Text(
                         badgeText,
@@ -407,12 +511,13 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
               prefixIcon: Icons.badge_outlined,
               suffixWidget: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 7,
+                  horizontal: 8,
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryBlueSoft,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
                 child: const Text(
                   'VALID',
@@ -423,8 +528,8 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
                   ),
                 ),
               ),
-              validator: (val) => val == null || val.trim().length < 15
-                  ? 'Nomor NPWP tidak valid'
+              validator: (val) => val == null || val.trim().length < 10
+                  ? 'Nomor NPWP minimal 10 karakter'
                   : null,
             ),
             const SizedBox(height: 16),
@@ -460,7 +565,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 12.5,
+          fontSize: AppFontSize.subtitle,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
@@ -477,41 +582,58 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
     int maxLines = 1,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      maxLines: maxLines,
-      validator: validator,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textPrimary,
-        height: 1.4,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
-        prefixIcon: Padding(
-          padding: EdgeInsets.only(bottom: maxLines > 1 ? 36 : 0),
-          child: Icon(prefixIcon, size: 20, color: AppColors.textSecondary),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        maxLines: maxLines,
+        validator: validator,
+        style: const TextStyle(
+          fontSize: AppFontSize.subtitle,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textPrimary,
+          height: 1.4,
         ),
-        suffix: suffixWidget,
-        filled: true,
-        fillColor: AppColors.scaffoldBg,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide:
-              const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: AppFontSize.description,
+          ),
+          prefixIcon: Padding(
+            padding: EdgeInsets.only(bottom: maxLines > 1 ? 36 : 0),
+            child: Icon(prefixIcon, size: 20, color: AppColors.textSecondary),
+          ),
+          suffix: suffixWidget,
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide:
+                const BorderSide(color: AppColors.primaryBlue, width: 1.4),
+          ),
         ),
       ),
     );
