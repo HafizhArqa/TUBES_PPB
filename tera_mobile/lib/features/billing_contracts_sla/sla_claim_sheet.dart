@@ -78,6 +78,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
   // Optional supporting photo / document attachment
   String? _attachedFileName;
   String? _attachedFilePath;
+  Uint8List? _attachedFileBytes;
   int? _attachedFileSizeBytes;
   String? _fileError;
 
@@ -145,10 +146,13 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
         return;
       }
 
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _attachedFileName = file.name;
         _attachedFilePath = file.path ?? file.name;
-        _attachedFileSizeBytes = fileSize ?? 0;
+        _attachedFileBytes = bytes;
+        _attachedFileSizeBytes = fileSize ?? bytes.length;
         _fileError = null;
       });
     } catch (_) {
@@ -171,6 +175,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
     setState(() {
       _attachedFileName = null;
       _attachedFilePath = null;
+      _attachedFileBytes = null;
       _attachedFileSizeBytes = null;
       _fileError = null;
     });
@@ -226,6 +231,7 @@ class _SlaClaimSheetState extends State<SlaClaimSheet> {
         klaimTukarUnit: _claimUnitSwap24h,
         buktiLampiranNama: _attachedFileName,
         buktiLampiranPath: _attachedFilePath,
+        buktiLampiranBytes: _attachedFileBytes,
       );
 
       if (navigator.canPop()) {

@@ -191,11 +191,14 @@ class _ContractDetailScreenState extends State<ContractDetailScreen> {
       }
 
       setState(() => _isUploadingDoc = true);
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
       final updated = await repo.uploadContractDocument(
         idRequest: contract.idRequest,
         fileName: file.name,
         filePath: file.path ?? file.name,
-        fileSizeBytes: fileSize ?? 0,
+        fileSizeBytes: fileSize ?? bytes.length,
+        fileBytes: bytes,
       );
       if (!mounted) return;
       setState(() {
@@ -1092,20 +1095,31 @@ class _OfferAndDocumentsCard extends StatelessWidget {
                   Row(
                     children: <Widget>[
                       Expanded(
-                        child: SizedBox(
+                        child: Container(
                           height: 36,
-                          child: OutlinedButton.icon(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: const Color(0xFF0F172A).withValues(
+                                  alpha: 0.08,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: TextButton.icon(
                             onPressed: isUploading ? null : onUploadTap,
-                            style: OutlinedButton.styleFrom(
+                            style: TextButton.styleFrom(
                               minimumSize: const Size(0, 36),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                               ),
-                              backgroundColor: TeraColors.cardSurface,
+                              backgroundColor: Colors.white,
                               foregroundColor: TeraColors.actionBlue,
-                              side: const BorderSide(
-                                color: TeraColors.infoBorder,
-                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -1115,27 +1129,41 @@ class _OfferAndDocumentsCard extends StatelessWidget {
                               'Ganti File',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: SizedBox(
+                        child: Container(
                           height: 36,
-                          child: OutlinedButton.icon(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: const Color(0xFF0F172A).withValues(
+                                  alpha: 0.08,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: TextButton.icon(
                             onPressed: isUploading ? null : onRemoveDocTap,
-                            style: OutlinedButton.styleFrom(
+                            style: TextButton.styleFrom(
                               minimumSize: const Size(0, 36),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                               ),
-                              backgroundColor: TeraColors.cardSurface,
+                              backgroundColor: Colors.white,
                               foregroundColor: TeraColors.danger,
-                              side: const BorderSide(
-                                color: TeraColors.dangerBorder,
-                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -1148,7 +1176,10 @@ class _OfferAndDocumentsCard extends StatelessWidget {
                               'Hapus',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -1218,20 +1249,31 @@ class _OfferAndDocumentsCard extends StatelessWidget {
                   Row(
                     children: <Widget>[
                       Expanded(
-                        child: SizedBox(
+                        child: Container(
                           height: 40,
-                          child: OutlinedButton.icon(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                color: const Color(0xFF0F172A).withValues(
+                                  alpha: 0.08,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: TextButton.icon(
                             onPressed: isUploading ? null : onUploadTap,
-                            style: OutlinedButton.styleFrom(
+                            style: TextButton.styleFrom(
                               minimumSize: const Size(0, 40),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                               ),
-                              backgroundColor: TeraColors.cardSurface,
+                              backgroundColor: Colors.white,
                               foregroundColor: TeraColors.actionBlue,
-                              side: const BorderSide(
-                                color: TeraColors.infoBorder,
-                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(11),
                               ),
@@ -1252,7 +1294,10 @@ class _OfferAndDocumentsCard extends StatelessWidget {
                               'Upload Dokumen',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12.5),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -1484,17 +1529,31 @@ class _ContractSlaCard extends StatelessWidget {
                     ),
                     if (ticket.status != SlaTicketStatus.selesai) ...<Widget>[
                       const SizedBox(height: 8),
-                      SizedBox(
+                      Container(
                         height: 34,
-                        child: OutlinedButton.icon(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(
+                                alpha: 0.08,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: TextButton.icon(
                           onPressed: () => onRateTicketTap(ticket),
-                          style: OutlinedButton.styleFrom(
+                          style: TextButton.styleFrom(
                             minimumSize: const Size(0, 34),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
-                            backgroundColor: TeraColors.cardSurface,
-                            foregroundColor: TeraColors.warningDark,
-                            side: const BorderSide(
-                              color: TeraColors.warningBorder,
+                            backgroundColor: Colors.white,
+                            foregroundColor: TeraColors.actionBlue,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
                           icon: const Icon(
@@ -1503,7 +1562,10 @@ class _ContractSlaCard extends StatelessWidget {
                           ),
                           label: const Text(
                             'Beri Rating',
-                            style: TextStyle(fontSize: 12),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -1521,6 +1583,16 @@ class _ContractSlaCard extends StatelessWidget {
             height: 44,
             child: ElevatedButton.icon(
               onPressed: contract.canClaimSla ? onClaimSlaTap : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: TeraColors.actionBlue,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: TeraColors.actionBlue,
+                disabledForegroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
               icon: const Icon(Icons.shield_outlined, size: 18),
               label: Text(
                 contract.canClaimSla

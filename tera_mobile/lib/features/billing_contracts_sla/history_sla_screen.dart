@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../constants/app_colors.dart';
 import '../../core/api/api_models.dart';
 import '../../core/api/tera_repository.dart';
 import '../../core/router/app_router.dart';
@@ -13,6 +14,7 @@ import '../../shared/components/status_pill.dart';
 import '../../shared/components/swipe_summary_card.dart';
 import '../../shared/overlays/help_sheet.dart';
 import '../../shared/widgets/root_top_app_bar.dart';
+import '../../widgets/tera_brand_header.dart';
 import 'sla_claim_sheet.dart';
 
 /// Module 4 — Screen 12: Riwayat & Layanan SLA (`/history`)
@@ -107,20 +109,25 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
   Future<void> _loadData(int companyId) async {
     setState(() => _isLoading = true);
     final repo = context.read<TeraRepository>();
-    final contracts = await repo.getContracts(companyId);
-    final policies = await repo.getSlaPolicies();
-    final tickets = await repo.getSlaTickets(companyId);
-    final companyRating = await repo.getCompanyPerformanceRating(companyId);
+    try {
+      final contracts = await repo.getContracts(companyId);
+      final policies = await repo.getSlaPolicies();
+      final tickets = await repo.getSlaTickets(companyId);
+      final companyRating = await repo.getCompanyPerformanceRating(companyId);
 
-    if (!mounted) return;
-    setState(() {
-      _contracts = contracts;
-      _slaPolicies = policies;
-      _slaTickets = tickets;
-      _companyRating = companyRating;
-      _isLoading = false;
-    });
-    _maybeHandleDeepLinkActions();
+      if (!mounted) return;
+      setState(() {
+        _contracts = contracts;
+        _slaPolicies = policies;
+        _slaTickets = tickets;
+        _companyRating = companyRating;
+        _isLoading = false;
+      });
+      _maybeHandleDeepLinkActions();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
   }
 
   void _maybeHandleDeepLinkActions() {
@@ -328,27 +335,32 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
     final hasActiveContract = _activeContracts.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: TeraColors.pageBackground,
-      // Unified header matching Beranda (Avatar left -> TERA • Nama PT & Account -> Bell right)
-      appBar: const RootTopAppBar(),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 680;
-          final horizontalPadding = isWide ? 24.0 : 16.0;
+      backgroundColor: TeraBrandHeader.headerColor,
+      body: Column(
+        children: <Widget>[
+          // Sticky solid-blue unified top header with status-bar span
+          const RootTopAppBar(),
+          Expanded(
+            child: TeraCurvedContentSheet(
+              backgroundColor: AppColors.scaffoldBg,
+              child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 680;
+            final horizontalPadding = isWide ? 24.0 : 16.0;
 
-          return RefreshIndicator(
-            color: TeraColors.actionBlue,
-            onRefresh: () => _loadData(
-              companyStore.activePelanggan?.idPelanggan ?? 101,
-            ),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                8,
-                horizontalPadding,
-                28,
+            return RefreshIndicator(
+              color: TeraColors.actionBlue,
+              onRefresh: () => _loadData(
+                companyStore.activePelanggan?.idPelanggan ?? 101,
               ),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  16,
+                  horizontalPadding,
+                  104,
+                ),
               children: <Widget>[
                 Center(
                   child: ConstrainedBox(
@@ -491,7 +503,7 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                                 Text(
                                   'Belum ada kontrak',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: TeraFontSize.subtitle,
                                     fontWeight: FontWeight.w700,
                                     color: TeraColors.textPrimary,
                                   ),
@@ -551,6 +563,17 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                                   onPressed: hasActiveContract
                                       ? _openSlaClaimModal
                                       : null,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TeraColors.actionBlue,
+                                    foregroundColor: Colors.white,
+                                    disabledBackgroundColor:
+                                        TeraColors.actionBlue,
+                                    disabledForegroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
                                   icon: const Icon(
                                     Icons.support_agent_rounded,
                                     size: 18,
@@ -596,7 +619,7 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 15,
+                                        fontSize: TeraFontSize.title,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -0.2,
                                         color: TeraColors.textPrimary,
@@ -628,14 +651,14 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                                   controller: _ticketSearchController,
                                   onChanged: (_) => setState(() {}),
                                   style: const TextStyle(
-                                    fontSize: 13.5,
+                                    fontSize: TeraFontSize.subtitle,
                                     color: TeraColors.textPrimary,
                                   ),
                                   decoration: InputDecoration(
                                     hintText:
                                         'Cari No. Tiket, kendala, unit...',
                                     hintStyle: const TextStyle(
-                                      fontSize: 13,
+                                      fontSize: TeraFontSize.description,
                                       color: TeraColors.textMuted,
                                     ),
                                     filled: false,
@@ -752,7 +775,7 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
-                                            fontSize: 13,
+                                            fontSize: TeraFontSize.description,
                                             color: TeraColors.textSecondary,
                                           ),
                                         ),
@@ -794,6 +817,10 @@ class _HistorySlaScreenState extends State<HistorySlaScreen> {
             ),
           );
         },
+            ),
+          ),
+        ),
+        ],
       ),
     );
   }
@@ -942,9 +969,7 @@ class _HistoryContractCard extends StatelessWidget {
                           contract.ringkasanPerangkat,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TeraTextStyles.cardTitle().copyWith(
-                            fontSize: 13.5,
-                          ),
+                          style: TeraTextStyles.cardTitle(),
                         ),
                         const SizedBox(height: 1),
                         Text(
@@ -952,7 +977,7 @@ class _HistoryContractCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TeraTextStyles.code(
-                            fontSize: 11.5,
+                            fontSize: TeraFontSize.description,
                             fontWeight: FontWeight.w600,
                             color: TeraColors.textSecondary,
                           ),
@@ -976,7 +1001,7 @@ class _HistoryContractCard extends StatelessWidget {
                   Text(
                     CurrencyFormatter.format(contract.totalNilaiKontrakEfektif),
                     style: TeraTextStyles.currency(
-                      fontSize: 18,
+                      fontSize: TeraFontSize.title,
                       fontWeight: FontWeight.w800,
                       color: TeraColors.primaryNavy,
                     ),
@@ -1032,23 +1057,36 @@ class _HistoryContractCard extends StatelessWidget {
                           'Detail Kontrak',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5),
+                          style: TextStyle(fontSize: TeraFontSize.description),
                         ),
                       ),
                     ),
                   ),
                   if (onClaimSlaTap != null) ...<Widget>[
                     const SizedBox(width: 8),
-                    SizedBox(
+                    Container(
                       height: 38,
-                      child: OutlinedButton.icon(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(
+                              alpha: 0.08,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: TextButton.icon(
                         onPressed: onClaimSlaTap,
-                        style: OutlinedButton.styleFrom(
+                        style: TextButton.styleFrom(
                           minimumSize: const Size(0, 38),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           foregroundColor: TeraColors.actionBlue,
-                          side: const BorderSide(color: TeraColors.infoBorder),
-                          backgroundColor: TeraColors.infoSoft,
+                          backgroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(11),
                           ),
@@ -1056,7 +1094,10 @@ class _HistoryContractCard extends StatelessWidget {
                         icon: const Icon(Icons.shield_outlined, size: 15),
                         label: const Text(
                           'SLA',
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -1065,18 +1106,29 @@ class _HistoryContractCard extends StatelessWidget {
                   Semantics(
                     button: true,
                     label: 'Bantuan CS / WhatsApp',
-                    child: SizedBox(
+                    child: Container(
                       height: 38,
-                      child: OutlinedButton.icon(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: const Color(0xFF0F172A).withValues(
+                              alpha: 0.08,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: TextButton.icon(
                         onPressed: onHelpTap,
-                        style: OutlinedButton.styleFrom(
+                        style: TextButton.styleFrom(
                           minimumSize: const Size(0, 38),
                           padding: const EdgeInsets.symmetric(horizontal: 11),
-                          backgroundColor: TeraColors.successSoft,
-                          foregroundColor: TeraColors.successDark,
-                          side: const BorderSide(
-                            color: TeraColors.successBorder,
-                          ),
+                          backgroundColor: Colors.white,
+                          foregroundColor: TeraColors.actionBlue,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(11),
                           ),
@@ -1084,7 +1136,10 @@ class _HistoryContractCard extends StatelessWidget {
                         icon: const Icon(Icons.headset_mic_outlined, size: 15),
                         label: const Text(
                           'CS',
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -1128,14 +1183,21 @@ class _CompanyPerformanceCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: TeraColors.warningSoft,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: TeraColors.warningBorder),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: const Icon(
               Icons.star_rounded,
-              size: 21,
-              color: TeraColors.warning,
+              size: 23,
+              color: Color(0xFFF5B800),
             ),
           ),
           const SizedBox(width: 11),
@@ -1151,7 +1213,7 @@ class _CompanyPerformanceCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: TeraFontSize.subtitle,
                           fontWeight: FontWeight.w800,
                           color: TeraColors.primaryNavy,
                         ),
@@ -1178,7 +1240,7 @@ class _CompanyPerformanceCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: TeraFontSize.description,
                     color: TeraColors.textSecondary,
                   ),
                 ),
@@ -1186,16 +1248,26 @@ class _CompanyPerformanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
+          Container(
             height: 36,
-            child: OutlinedButton(
+            decoration: BoxDecoration(
+              color: TeraColors.actionBlue,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: TeraColors.actionBlue.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: TextButton(
               onPressed: onRateTap,
-              style: OutlinedButton.styleFrom(
+              style: TextButton.styleFrom(
                 minimumSize: const Size(0, 36),
-                padding: const EdgeInsets.symmetric(horizontal: 11),
-                foregroundColor: TeraColors.actionBlue,
-                backgroundColor: TeraColors.infoSoft,
-                side: const BorderSide(color: TeraColors.infoBorder),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                foregroundColor: Colors.white,
+                backgroundColor: TeraColors.actionBlue,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1205,8 +1277,9 @@ class _CompanyPerformanceCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: TeraFontSize.description,
                   fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -1316,7 +1389,7 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
               'Nilai Kinerja PT',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17,
+                fontSize: TeraFontSize.title,
                 fontWeight: FontWeight.w800,
                 color: TeraColors.textPrimary,
               ),
@@ -1325,7 +1398,10 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
             const Text(
               'PT Utama Telekomindo • Kualitas unit & respon teknisi SLA',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: TeraColors.textSecondary),
+              style: TextStyle(
+                fontSize: TeraFontSize.description,
+                color: TeraColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 14),
             Row(
@@ -1350,7 +1426,7 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
                             : Icons.star_outline_rounded,
                         size: 30,
                         color: star <= _selectedRating
-                            ? TeraColors.warning
+                            ? const Color(0xFFF5B800)
                             : TeraColors.handleGray,
                       ),
                     ),
@@ -1361,7 +1437,7 @@ class _CompanyRatingDialogState extends State<_CompanyRatingDialog> {
               '$_selectedRating/5 • $_ratingCaption',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: TeraFontSize.subtitle,
                 fontWeight: FontWeight.w700,
                 color: TeraColors.primaryNavy,
               ),
@@ -1510,7 +1586,7 @@ class _SlaPolicyRuleDetailItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12.5,
+                  fontSize: TeraFontSize.description,
                   fontWeight: FontWeight.w700,
                   color: TeraColors.textPrimary,
                 ),
@@ -1519,7 +1595,7 @@ class _SlaPolicyRuleDetailItem extends StatelessWidget {
             Text(
               '-${policy.penaltiPersen.toStringAsFixed(0)}%',
               style: TeraTextStyles.code(
-                fontSize: 13,
+                fontSize: TeraFontSize.subtitle,
                 fontWeight: FontWeight.w800,
                 color: TeraColors.dangerDark,
               ),
@@ -1530,7 +1606,7 @@ class _SlaPolicyRuleDetailItem extends StatelessWidget {
         Text(
           policy.judul,
           style: const TextStyle(
-            fontSize: 12.5,
+            fontSize: TeraFontSize.subtitle,
             fontWeight: FontWeight.w700,
             color: TeraColors.primaryNavy,
           ),
@@ -1539,7 +1615,7 @@ class _SlaPolicyRuleDetailItem extends StatelessWidget {
         Text(
           policy.deskripsi,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: TeraFontSize.description,
             color: TeraColors.textSecondary,
             height: 1.4,
           ),
@@ -1600,7 +1676,7 @@ class _CompactSlaTicketTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TeraTextStyles.code(
-                          fontSize: 12.5,
+                          fontSize: TeraFontSize.description,
                           fontWeight: FontWeight.w700,
                           color: TeraColors.primaryNavy,
                         ),
@@ -1636,7 +1712,7 @@ class _CompactSlaTicketTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: TeraFontSize.description,
                           color: TeraColors.textSecondary,
                         ),
                       ),
@@ -1657,22 +1733,32 @@ class _CompactSlaTicketTile extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: TeraColors.warningSoft,
+                          color: Colors.white,
                           borderRadius: TeraRadius.pillBorder,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(
+                                alpha: 0.08,
+                              ),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             const Icon(
                               Icons.star_rounded,
-                              size: 14,
-                              color: TeraColors.warning,
+                              size: 15,
+                              color: Color(0xFFF5B800),
                             ),
                             const SizedBox(width: 3),
                             Text(
                               '${ticket.rating}/5',
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: TeraFontSize.description,
                                 fontWeight: FontWeight.w700,
                                 color: TeraColors.warningDark,
                               ),
@@ -1681,18 +1767,29 @@ class _CompactSlaTicketTile extends StatelessWidget {
                         ),
                       )
                     else if (onRateTap != null)
-                      SizedBox(
+                      Container(
                         height: 32,
-                        child: OutlinedButton.icon(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: const Color(0xFF0F172A).withValues(
+                                alpha: 0.08,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: TextButton.icon(
                           onPressed: onRateTap,
-                          style: OutlinedButton.styleFrom(
+                          style: TextButton.styleFrom(
                             minimumSize: const Size(0, 32),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             foregroundColor: TeraColors.actionBlue,
-                            backgroundColor: TeraColors.infoSoft,
-                            side: const BorderSide(
-                              color: TeraColors.infoBorder,
-                            ),
+                            backgroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1703,7 +1800,10 @@ class _CompactSlaTicketTile extends StatelessWidget {
                           ),
                           label: const Text(
                             'Rating',
-                            style: TextStyle(fontSize: 12),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
