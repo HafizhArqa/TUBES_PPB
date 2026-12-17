@@ -1,8 +1,15 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../../core/api/tera_repository.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/state/auth_store.dart';
+import '../../../core/state/badge_store.dart';
+import '../../../core/state/company_store.dart';
+import '../../../core/state/tera_sync_service.dart';
 import '../../../core/theme/tera_theme.dart';
+import '../widgets/tera_auth_ambient_background.dart';
 
 /// Screen 1 (Modul 1): Full cobalt-blue Splash Screen with TERA logo and pulsing dots.
 class SplashScreen extends StatefulWidget {
@@ -33,11 +40,34 @@ class _SplashScreenState extends State<SplashScreen>
     _navigationTimer = Timer(widget.splashDuration, _handleNavigation);
   }
 
-  void _handleNavigation() {
+  Future<void> _handleNavigation() async {
     if (!mounted) return;
     final isCurrent = ModalRoute.of(context)?.isCurrent ?? false;
     if (!isCurrent) return;
 
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
+
+    if (repo != null && repo.isLiveBackend && !AuthStore.instance.isAuthenticated) {
+      final restored = await repo.tryRestoreSession();
+      if (!mounted) return;
+      if (restored != null) {
+        final companyStore = context.read<CompanyStore>();
+        final badgeStore = context.read<BadgeStore>();
+        await TeraSyncService.hydrateAll(
+          repository: repo,
+          companyStore: companyStore,
+          badgeStore: badgeStore,
+          session: restored,
+        );
+      }
+    }
+
+    if (!mounted) return;
     final targetRoute = AuthStore.instance.isAuthenticated
         ? AppRoutes.home
         : AppRoutes.login;
@@ -53,47 +83,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: TeraColors.navy,
-      body: Stack(
-        children: [
-          // Top-right subtle decorative circular outline arc
-          Positioned(
-            top: -55,
-            right: -75,
-            child: IgnorePointer(
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 1.2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Bottom-left subtle decorative circular outline arc
-          Positioned(
-            bottom: -75,
-            left: -85,
-            child: IgnorePointer(
-              child: Container(
-                width: 260,
-                height: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 1.2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SafeArea(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: TeraAuthAmbientBackground.bgColor,
+        body: TeraAuthAmbientBackground(
+          showMobileCornerChips: true,
+          child: SafeArea(
             child: Column(
               children: [
                 Expanded(
@@ -103,64 +99,46 @@ class _SplashScreenState extends State<SplashScreen>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            width: 132,
-                            height: 132,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: TeraColors.splashRing,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                width: 1.2,
-                              ),
-                            ),
-                            child: Center(
-                              child: Container(
-                                width: 102,
-                                height: 102,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white,
-                                ),
-                                child: Center(
-                                  child: Image.asset(
-                                    'assets/images/tera_logo.png',
-                                    width: 56,
-                                    height: 56,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          const TeraFloatingBrandEmblem(
+                            size: 86,
+                            logoSize: 52,
+                            borderRadius: 22,
                           ),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 22),
                           const Text(
                             'TERA',
                             style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 28,
+                              color: TeraAuthAmbientBackground.brandNavy,
+                              fontSize: 30,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: 1.4,
+                              letterSpacing: 3.4,
+                              height: 1.0,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          Container(
+                            width: 140,
+                            height: 1,
+                            margin: const EdgeInsets.symmetric(vertical: 12),
+                            color: const Color(0xFFCBD5E1),
+                          ),
                           const Text(
                             'PT Utama Telekomindo',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: TeraColors.heroSubtitleAccent,
+                              color: TeraAuthAmbientBackground.brandPrimary,
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                           ),
-                          const SizedBox(height: 22),
-                          Text(
+                          const SizedBox(height: 14),
+                          const Text(
                             'Penyewaan Perangkat Radio &\nJaringan Enterprise',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF64748B),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
                               height: 1.5,
                             ),
                           ),
@@ -176,7 +154,7 @@ class _SplashScreenState extends State<SplashScreen>
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -205,8 +183,8 @@ class _AnimatedSplashDots extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isBright
-                    ? Colors.white
-                    : Colors.white.withValues(alpha: 0.40),
+                    ? TeraColors.primaryBlue
+                    : TeraColors.primaryBlue.withValues(alpha: 0.28),
               ),
             );
           }),

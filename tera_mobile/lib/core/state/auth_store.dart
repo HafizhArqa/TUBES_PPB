@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
+import '../api/api_models.dart';
 import '../../features/auth/models/auth_models.dart';
 
-/// Mock global authentication state shared across modules (Phase 1 frontend only).
+/// Global authentication state shared across modules (supports both live Supabase & mock tests).
 class AuthStore extends ChangeNotifier {
   AuthStore._();
 
@@ -14,6 +15,27 @@ class AuthStore extends ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   String? get token => _token;
   AuthUser? get user => _user;
+
+  /// Hydrates [AuthStore] from a verified backend [AuthSessionDto].
+  void setAuthenticatedSession(AuthSessionDto session, {String? authUid}) {
+    final activeCompany = session.companies
+        .where((c) => c.idPelanggan == session.activePelangganId)
+        .firstOrNull;
+    _isAuthenticated = true;
+    _token = session.token;
+    _user = AuthUser(
+      idUser: authUid ?? session.user.idUser.toString(),
+      nama: session.user.nama,
+      username: session.user.username,
+      email: session.user.email,
+      role: session.user.role,
+      namaPerusahaan: activeCompany?.namaPerusahaan ?? '',
+      nomorWhatsapp: session.user.telepon.isNotEmpty
+          ? session.user.telepon
+          : (activeCompany?.telepon ?? ''),
+    );
+    notifyListeners();
+  }
 
   /// Simulates signing in locally without any backend API call.
   void loginMock({
