@@ -13,7 +13,7 @@ class OtpDigitField extends StatefulWidget {
     super.key,
     required this.onChanged,
     this.onCompleted,
-    this.length = 6,
+    this.length = 8,
   });
 
   final int length;
@@ -130,6 +130,11 @@ class OtpDigitFieldState extends State<OtpDigitField> {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = widget.length > 6;
+    final sideGap = isCompact ? 2.5 : 4.0;
+    final boxHeight = isCompact ? 50.0 : 58.0;
+    final digitFontSize = isCompact ? 18.0 : 20.0;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: List.generate(widget.length, (index) {
@@ -139,8 +144,8 @@ class OtpDigitFieldState extends State<OtpDigitField> {
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(
-              left: index == 0 ? 0 : 4,
-              right: index == widget.length - 1 ? 0 : 4,
+              left: index == 0 ? 0 : sideGap,
+              right: index == widget.length - 1 ? 0 : sideGap,
             ),
             child: Focus(
               onKeyEvent: (_, event) => _handleKeyEvent(index, event),
@@ -148,12 +153,14 @@ class OtpDigitFieldState extends State<OtpDigitField> {
                 onTap: () => _focusNodes[index].requestFocus(),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 140),
-                  height: 58,
+                  height: boxHeight,
                   decoration: BoxDecoration(
                     color: isFocused
                         ? TeraColors.cardBg
                         : TeraColors.inputFill,
-                    borderRadius: BorderRadius.circular(TeraRadius.input),
+                    borderRadius: BorderRadius.circular(
+                      isCompact ? 10 : TeraRadius.input,
+                    ),
                     border: isFocused
                         ? Border.all(
                             color: TeraColors.primaryBlue,
@@ -165,11 +172,11 @@ class OtpDigitFieldState extends State<OtpDigitField> {
                     alignment: Alignment.center,
                     children: [
                       if (!hasText)
-                        const Text(
+                        Text(
                           '•',
                           style: TextStyle(
                             color: TeraColors.textSecondary,
-                            fontSize: 20,
+                            fontSize: digitFontSize,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -178,11 +185,11 @@ class OtpDigitFieldState extends State<OtpDigitField> {
                         focusNode: _focusNodes[index],
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
-                        maxLength: 6,
+                        maxLength: widget.length,
                         showCursor: false,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: TeraColors.textPrimary,
-                          fontSize: 20,
+                          fontSize: digitFontSize,
                           fontWeight: FontWeight.w700,
                           height: 1.1,
                         ),

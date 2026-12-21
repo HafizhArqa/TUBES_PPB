@@ -62,6 +62,7 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
   String _selectedBank = _bankOptions.first;
   String? _selectedFileName;
   String? _selectedFilePath;
+  Uint8List? _selectedFileBytes;
   int? _selectedFileSizeBytes;
   String? _fileError;
   bool _isSubmitting = false;
@@ -147,10 +148,13 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
         return;
       }
 
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _selectedFileName = file.name;
         _selectedFilePath = file.path ?? file.name;
-        _selectedFileSizeBytes = fileSize;
+        _selectedFileBytes = bytes;
+        _selectedFileSizeBytes = fileSize ?? bytes.length;
         _fileError = null;
       });
     } catch (_) {
@@ -215,6 +219,8 @@ class _PaymentConfirmSheetState extends State<PaymentConfirmSheet> {
         bankPengirim: _selectedBank,
         kodeTransfer: trfCode,
         buktiTransferPath: _selectedFilePath,
+        buktiTransferBytes: _selectedFileBytes,
+        buktiTransferFileName: _selectedFileName,
       );
 
       final notifs = await repo.getNotifications(companyId);

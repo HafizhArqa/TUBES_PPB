@@ -138,24 +138,21 @@ class StatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.background,
         borderRadius: TeraRadius.pillBorder,
-        border: colors.border != null
-            ? Border.all(color: colors.border!, width: 1)
-            : null,
+        border: Border.all(
+          color: colors.border ?? const Color(0xFFE2E8F0),
+          width: 1,
+        ),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (showDot) ...<Widget>[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: colors.dotColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 5),
-          ],
           if (icon != null) ...<Widget>[
             Icon(icon, size: compact ? 12 : 14, color: colors.foreground),
             const SizedBox(width: 4),
@@ -182,60 +179,39 @@ class StatusPill extends StatelessWidget {
 
   static _PillColorSet _resolveColors(StatusPillVariant variant) {
     return switch (variant) {
-      StatusPillVariant.success => const _PillColorSet(
-        background: TeraColors.successSoft,
-        foreground: TeraColors.successDark,
-        dotColor: TeraColors.success,
-      ),
-      StatusPillVariant.info => const _PillColorSet(
-        background: TeraColors.infoSoft,
-        foreground: TeraColors.actionBlue,
-        dotColor: TeraColors.actionBlue,
-      ),
-      StatusPillVariant.warning => const _PillColorSet(
-        background: TeraColors.warningSoft,
-        foreground: TeraColors.warningDark,
-        dotColor: TeraColors.warning,
-      ),
-      StatusPillVariant.danger => const _PillColorSet(
-        background: TeraColors.dangerSoft,
-        foreground: TeraColors.dangerDark,
-        dotColor: TeraColors.danger,
-      ),
+      StatusPillVariant.success || StatusPillVariant.outlinedSuccess =>
+        const _PillColorSet(
+          background: Colors.white,
+          foreground: Color(0xFF059669),
+          border: Color(0xFFE2E8F0),
+        ),
+      StatusPillVariant.info || StatusPillVariant.outlinedInfo =>
+        const _PillColorSet(
+          background: Colors.white,
+          foreground: Color(0xFF1D63ED),
+          border: Color(0xFFE2E8F0),
+        ),
+      StatusPillVariant.warning || StatusPillVariant.outlinedWarning =>
+        const _PillColorSet(
+          background: Colors.white,
+          foreground: Color(0xFFD97706),
+          border: Color(0xFFE2E8F0),
+        ),
+      StatusPillVariant.danger || StatusPillVariant.outlinedDanger =>
+        const _PillColorSet(
+          background: Colors.white,
+          foreground: Color(0xFFDC2626),
+          border: Color(0xFFE2E8F0),
+        ),
       StatusPillVariant.neutral => const _PillColorSet(
-        background: TeraColors.pageBackground,
+        background: Colors.white,
         foreground: TeraColors.textSecondary,
-        dotColor: TeraColors.textMuted,
-        border: TeraColors.border,
+        border: Color(0xFFE2E8F0),
       ),
       StatusPillVariant.navy => const _PillColorSet(
         background: TeraColors.navySurface,
         foreground: Colors.white,
-        dotColor: Color(0xFF93C5FD),
-      ),
-      StatusPillVariant.outlinedSuccess => const _PillColorSet(
-        background: TeraColors.successSoft,
-        foreground: TeraColors.successDark,
-        dotColor: TeraColors.success,
-        border: TeraColors.successBorder,
-      ),
-      StatusPillVariant.outlinedWarning => const _PillColorSet(
-        background: TeraColors.warningSoft,
-        foreground: TeraColors.warningDark,
-        dotColor: TeraColors.warning,
-        border: TeraColors.warningBorder,
-      ),
-      StatusPillVariant.outlinedInfo => const _PillColorSet(
-        background: TeraColors.infoSoft,
-        foreground: TeraColors.actionBlue,
-        dotColor: TeraColors.actionBlue,
-        border: TeraColors.infoBorder,
-      ),
-      StatusPillVariant.outlinedDanger => const _PillColorSet(
-        background: TeraColors.dangerSoft,
-        foreground: TeraColors.dangerDark,
-        dotColor: TeraColors.danger,
-        border: TeraColors.dangerBorder,
+        border: TeraColors.navySurface,
       ),
     };
   }
@@ -245,12 +221,10 @@ class _PillColorSet {
   const _PillColorSet({
     required this.background,
     required this.foreground,
-    required this.dotColor,
     this.border,
   });
 
   final Color background;
   final Color foreground;
-  final Color dotColor;
   final Color? border;
 }

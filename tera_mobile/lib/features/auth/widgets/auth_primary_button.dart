@@ -31,9 +31,9 @@ class AuthPrimaryButton extends StatelessWidget {
               return TeraColors.primaryBlue.withValues(alpha: 0.65);
             }
             if (states.contains(WidgetState.hovered)) {
-              return TeraColors.navy;
+              return TeraColors.pressedBlue;
             }
-            return TeraColors.primaryBlue;
+            return TeraColors.actionBlue;
           }),
           foregroundColor: WidgetStateProperty.all(Colors.white),
           elevation: WidgetStateProperty.all(0),
@@ -65,7 +65,7 @@ class AuthPrimaryButton extends StatelessWidget {
                       label,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: TeraFontSize.subtitle,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

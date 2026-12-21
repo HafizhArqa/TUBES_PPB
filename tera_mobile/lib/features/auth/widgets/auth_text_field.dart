@@ -18,6 +18,7 @@ class AuthTextField extends StatefulWidget {
     this.isPassword = false,
     this.filled = true,
     this.fillColor,
+    this.darkSurface = false,
     this.keyboardType,
     this.textInputAction,
     this.inputFormatters,
@@ -38,6 +39,7 @@ class AuthTextField extends StatefulWidget {
   final bool isPassword;
   final bool filled;
   final Color? fillColor;
+  final bool darkSurface;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
@@ -78,6 +80,26 @@ class _AuthTextFieldState extends State<AuthTextField> {
         ? BorderSide.none
         : const BorderSide(color: TeraColors.border, width: 1);
 
+    final labelColor = widget.darkSurface
+        ? Colors.white
+        : TeraColors.textPrimary;
+    final starColor = widget.darkSurface
+        ? const Color(0xFFFCA5A5)
+        : TeraColors.danger;
+    final helperColor = widget.darkSurface
+        ? Colors.white.withValues(alpha: 0.72)
+        : TeraColors.textMuted;
+    final effectiveFillColor = widget.fillColor ??
+        (widget.darkSurface
+            ? Colors.white
+            : (widget.filled ? TeraColors.inputFill : TeraColors.cardBg));
+    final focusColor = widget.darkSurface
+        ? const Color(0xFF60A5FA)
+        : TeraColors.primaryBlue;
+    final errorColor = widget.darkSurface
+        ? const Color(0xFFFCA5A5)
+        : TeraColors.danger;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -89,17 +111,17 @@ class _AuthTextFieldState extends State<AuthTextField> {
                 child: RichText(
                   text: TextSpan(
                     text: widget.label,
-                    style: const TextStyle(
-                      color: TeraColors.textPrimary,
-                      fontSize: 13,
+                    style: TextStyle(
+                      color: labelColor,
+                      fontSize: TeraFontSize.subtitle,
                       fontWeight: FontWeight.w600,
                     ),
                     children: [
                       if (widget.isRequired)
-                        const TextSpan(
+                        TextSpan(
                           text: ' *',
                           style: TextStyle(
-                            color: TeraColors.danger,
+                            color: starColor,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -110,9 +132,9 @@ class _AuthTextFieldState extends State<AuthTextField> {
               if (widget.helperRightText != null)
                 Text(
                   widget.helperRightText!,
-                  style: const TextStyle(
-                    color: TeraColors.textMuted,
-                    fontSize: 11.5,
+                  style: TextStyle(
+                    color: helperColor,
+                    fontSize: TeraFontSize.description,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -132,22 +154,21 @@ class _AuthTextFieldState extends State<AuthTextField> {
           autofillHints: widget.autofillHints,
           style: const TextStyle(
             color: TeraColors.textPrimary,
-            fontSize: 14,
+            fontSize: TeraFontSize.subtitle,
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             hintText: widget.hintText,
             hintStyle: const TextStyle(
               color: TeraColors.textMuted,
-              fontSize: 14,
+              fontSize: TeraFontSize.description,
               fontWeight: FontWeight.w400,
             ),
             filled: true,
-            fillColor: widget.fillColor ??
-                (widget.filled ? TeraColors.inputFill : TeraColors.cardBg),
+            fillColor: effectiveFillColor,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
-              vertical: 16,
+              vertical: 15,
             ),
             prefixIcon: widget.prefixWidget ??
                 (widget.prefixIcon != null
@@ -171,24 +192,20 @@ class _AuthTextFieldState extends State<AuthTextField> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(TeraRadius.input),
-              borderSide: const BorderSide(
-                color: TeraColors.primaryBlue,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: focusColor, width: 1.6),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(TeraRadius.input),
-              borderSide: const BorderSide(
-                color: TeraColors.danger,
-                width: 1.2,
-              ),
+              borderSide: BorderSide(color: errorColor, width: 1.3),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(TeraRadius.input),
-              borderSide: const BorderSide(
-                color: TeraColors.danger,
-                width: 1.5,
-              ),
+              borderSide: BorderSide(color: errorColor, width: 1.6),
+            ),
+            errorStyle: TextStyle(
+              color: errorColor,
+              fontSize: TeraFontSize.description,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),

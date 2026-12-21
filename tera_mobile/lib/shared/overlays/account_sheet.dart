@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api/api_models.dart';
+import '../../core/api/tera_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/state/auth_store.dart';
 import '../../core/state/badge_store.dart';
 import '../../core/state/company_store.dart';
+import '../../core/state/tera_sync_service.dart';
 import '../../core/state/toast_store.dart';
 import '../../core/theme/tera_theme.dart';
 import '../../models/app_state.dart' show AppState;
@@ -57,9 +59,21 @@ class _AccountQuickMenuBottomSheetState
     }
 
     try {
+      final repo = context.read<TeraRepository>();
       final switched = await companyStore.switchCompany(company.idPelanggan);
-      final summary = await badgeStore.syncForCompany(switched.idPelanggan);
-      companyStore.setHasActiveUnpaidBills(summary.unpaidInvoiceCount > 0);
+      if (repo.isLiveBackend) {
+        final session = await repo.getCurrentSession();
+        await TeraSyncService.hydrateAll(
+          repository: repo,
+          companyStore: companyStore,
+          badgeStore: badgeStore,
+          session: session,
+          resetCartOnCompanyChange: true,
+        );
+      } else {
+        final summary = await badgeStore.syncForCompany(switched.idPelanggan);
+        companyStore.setHasActiveUnpaidBills(summary.unpaidInvoiceCount > 0);
+      }
       if (navigator.canPop()) {
         navigator.pop();
       }
@@ -103,7 +117,7 @@ class _AccountQuickMenuBottomSheetState
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        gradient: TeraColors.brandGradient,
+                        color: TeraColors.actionBlue,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       alignment: Alignment.center,
@@ -240,10 +254,22 @@ class _AccountQuickMenuBottomSheetState
           ),
           const SizedBox(height: 14),
 
-          // Marta-style clean Outlined Logout Button
-          SizedBox(
+          // Clean pure-white bordered shadowed Logout Button
+          Container(
             height: 48,
-            child: OutlinedButton.icon(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: TextButton.icon(
               onPressed: () {
                 final rootNav = Navigator.of(context, rootNavigator: true);
                 Navigator.of(context).pop();
@@ -253,12 +279,9 @@ class _AccountQuickMenuBottomSheetState
                   }
                 });
               },
-              style: OutlinedButton.styleFrom(
+              style: TextButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: TeraColors.danger,
-                side: BorderSide(
-                  color: TeraColors.danger.withValues(alpha: 0.25),
-                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),

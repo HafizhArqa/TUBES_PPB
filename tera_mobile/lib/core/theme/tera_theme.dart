@@ -161,6 +161,16 @@ abstract final class TeraSpacing {
   static const double xxl = 24.0;
 }
 
+/// Consistent 3-tier typography scale used across the entire app:
+/// 1. [title] (Judul)       = 17.0
+/// 2. [subtitle] (Sub Judul)= 14.0
+/// 3. [description] (Desk.) = 12.0
+abstract final class TeraFontSize {
+  static const double title = 17.0;
+  static const double subtitle = 14.0;
+  static const double description = 12.0;
+}
+
 /// Consistent vector icon size tokens.
 abstract final class TeraIconSize {
   static const double sm = 16.0;
@@ -191,7 +201,7 @@ abstract final class TeraTextStyles {
 
   static TextStyle sectionTitle({Color color = TeraColors.textPrimary}) {
     return GoogleFonts.inter(
-      fontSize: 16,
+      fontSize: TeraFontSize.title,
       fontWeight: FontWeight.w800,
       color: color,
       height: 1.3,
@@ -201,7 +211,7 @@ abstract final class TeraTextStyles {
 
   static TextStyle cardTitle({Color color = TeraColors.textPrimary}) {
     return GoogleFonts.inter(
-      fontSize: 14,
+      fontSize: TeraFontSize.subtitle,
       fontWeight: FontWeight.w700,
       color: color,
       height: 1.35,
@@ -211,7 +221,7 @@ abstract final class TeraTextStyles {
 
   static TextStyle secondaryLabel({Color color = TeraColors.textMuted}) {
     return GoogleFonts.inter(
-      fontSize: 12,
+      fontSize: TeraFontSize.description,
       fontWeight: FontWeight.w400,
       color: color,
       height: 1.4,

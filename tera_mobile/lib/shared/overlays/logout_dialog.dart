@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/api/tera_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/state/auth_store.dart';
 import '../../core/state/badge_store.dart';
 import '../../core/state/company_store.dart';
+import '../../core/state/tera_sync_service.dart';
 import '../../core/state/toast_store.dart';
 import '../../core/theme/tera_theme.dart';
 
@@ -33,24 +35,31 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
     if (_isLoggingOut) return;
     setState(() => _isLoggingOut = true);
 
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
     final authStore = context.read<AuthStore>();
     final companyStore = context.read<CompanyStore>();
     final badgeStore = context.read<BadgeStore>();
     final navigator = Navigator.of(context, rootNavigator: true);
 
-    authStore.logout();
-    companyStore.clear();
-    badgeStore.reset();
-
-    if (navigator.canPop()) {
-      navigator.pop(true);
+    if (repo != null && repo.isLiveBackend) {
+      await TeraSyncService.signOutAll(context);
+    } else {
+      authStore.logout();
+      companyStore.clear();
+      badgeStore.reset();
     }
+
     if (navigator.mounted) {
+      navigator.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
       ToastStore.showInfo(
         navigator.context,
         'Sesi Anda telah diakhiri dengan aman.',
       );
-      navigator.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
     }
   }
 
