@@ -8,7 +8,7 @@ import '../core/state/tera_sync_service.dart';
 import '../core/state/toast_store.dart';
 import '../models/app_state.dart';
 
-// Toast notifikasi melayang di atas layar (terpadu via ToastStore)
+// Tampilkan toast notifikasi di bagian atas layar
 
 void showFlashToast(
   BuildContext context,

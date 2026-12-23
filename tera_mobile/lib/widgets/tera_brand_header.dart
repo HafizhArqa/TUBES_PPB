@@ -11,13 +11,7 @@ import '../models/app_state.dart';
 import '../screens/notification_screen.dart';
 import '../screens/profile_screen.dart';
 
-/// Solid flat-blue sticky top header shared across root tabs (Beranda, Unit,
-/// Keranjang, Angsuran, Riwayat):
-/// - Solid flat corporate blue background (no gradient)
-/// - Left: circular user avatar showing text initials (or user icon fallback)
-/// - Center: TERA brand mark + title + active company subtitle
-/// - Right: notification bell icon with live red badge
-/// - Optional [bottomContent] for a rounded white pill search bar inside the header
+// Header biru di bagian atas tiap tab utama (avatar profil, logo TERA, tombol lonceng notifikasi)
 class TeraBrandHeader extends StatelessWidget {
   const TeraBrandHeader({
     super.key,
@@ -45,8 +39,7 @@ class TeraBrandHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Safely read optional Modul 4 providers when mounted inside MultiProvider,
-    // while remaining 100% compatible with standalone widget tests.
+    // Ambil data user, perusahaan, dan badge notifikasi dari provider kalau sudah tersedia
     BadgeStore? badgeStore;
     AuthStore? authStore;
     CompanyStore? companyStore;
@@ -93,7 +86,7 @@ class TeraBrandHeader extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: <Widget>[
-                      // Center: TERA brand logo + bold title + company subtitle
+                      // Bagian tengah: logo TERA dan nama perusahaan aktif
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 54),
                         child: Column(
@@ -159,7 +152,7 @@ class TeraBrandHeader extends StatelessWidget {
                         ),
                       ),
 
-                      // Left: Circular user avatar (text initials or user icon)
+                      // Bagian kiri: tombol avatar inisial user ke halaman profil
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Semantics(
@@ -213,7 +206,7 @@ class TeraBrandHeader extends StatelessWidget {
                         ),
                       ),
 
-                      // Right: Notification bell icon + red unread badge
+                      // Bagian kanan: tombol lonceng notifikasi dan badge angka belum dibaca
                       Align(
                         alignment: Alignment.centerRight,
                         child: Semantics(
@@ -305,9 +298,7 @@ class TeraBrandHeader extends StatelessWidget {
   }
 }
 
-/// Curved rounded-top content sheet placed directly below the sticky solid-blue
-/// [TeraBrandHeader] or [TeraSubPageHeader], creating a clean curved boundary
-/// while content scrolls.
+// Container konten dengan sudut atas melengkung di bawah header biru
 class TeraCurvedContentSheet extends StatelessWidget {
   const TeraCurvedContentSheet({
     super.key,
@@ -334,9 +325,7 @@ class TeraCurvedContentSheet extends StatelessWidget {
   }
 }
 
-/// Sticky flat solid-blue header for secondary/profile pages so Profile,
-/// Edit PIC, Edit Company, Security, and Help screens match the Dashboard's
-/// exact solid-blue header + curved content sheet language.
+// Header biru untuk halaman turunan seperti Profil, Edit PIC, Edit Perusahaan, dan Pusat Bantuan
 class TeraSubPageHeader extends StatelessWidget {
   const TeraSubPageHeader({
     super.key,

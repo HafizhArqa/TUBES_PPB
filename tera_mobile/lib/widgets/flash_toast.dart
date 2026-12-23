@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/state/toast_store.dart';
 
-/// Floating top flash toast delegated to unified [ToastStore] so every
-/// success, error, info, and logout toast shares one identical top card design.
+// Tampilkan notifikasi toast melayang di atas layar lewat ToastStore
 void showFlashToast(
   BuildContext context,
   String message, {

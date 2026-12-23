@@ -8,7 +8,7 @@ class AppColors {
   static const Color primaryBlueDark = Color(0xFF154EC4);
   static const Color primaryBlueSoft = Color(0xFFEFF5FF);
 
-  // Warna background & garis batas (kontras jelas dengan card pure white #FFFFFF)
+  // Warna background dan garis batas card
   static const Color scaffoldBg = Color(0xFFEEF2F7);
   static const Color cardBg = Colors.white;
   static const Color border = Color(0xFFDCE4EE);
@@ -49,10 +49,7 @@ class AppColors {
       ];
 }
 
-/// Standar 3 kategori ukuran font konsisten seluruh aplikasi TERA:
-/// - [title] (Judul) = 17.0
-/// - [subtitle] (Sub Judul) = 14.0
-/// - [description] (Deskripsi) = 12.0
+// Ukuran font standar aplikasi (judul, sub judul, deskripsi)
 abstract final class AppFontSize {
   static const double title = 17.0;
   static const double subtitle = 14.0;
