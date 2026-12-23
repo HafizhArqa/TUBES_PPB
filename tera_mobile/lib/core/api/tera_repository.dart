@@ -1,8 +1,26 @@
+import 'dart:typed_data';
+
 import 'api_models.dart';
 
-/// Abstract data contract shared between Phase 0-1 (`MockTeraRepository`)
-/// and Phase 2 (`HttpTeraRepository` talking to Laravel `TERA-research`).
+/// Abstract data contract shared across `MockTeraRepository` (widget tests),
+/// `NestJsTeraRepository` (shared PPWEB NestJS + Neon PostgreSQL backend),
+/// and `SupabaseTeraRepository` (optional legacy cloud fallback).
 abstract class TeraRepository {
+  /// Whether this repository connects to a live remote backend server.
+  bool get isLiveBackend => false;
+
+  /// Active backend user identifier (UUID string) when signed in.
+  String? get currentAuthUid => null;
+
+  /// Expected OTP digit length for verification UI (6 for NestJS, 8 for Supabase/mock).
+  int get otpLength => 8;
+
+  /// Optional dev-mode OTP preview returned by local NestJS backend during password reset.
+  String? get lastDevOtpPreview => null;
+
+  /// Restores an existing persisted session if present, or returns `null`.
+  Future<AuthSessionDto?> tryRestoreSession();
+
   // ---- Auth ----
   Future<AuthSessionDto> login({
     required String identifier,
@@ -10,7 +28,9 @@ abstract class TeraRepository {
     bool rememberMe = true,
   });
 
-  Future<void> register({
+  /// Returns an [AuthSessionDto] immediately when email confirmation is
+  /// disabled on the backend, or `null` when OTP verification is required.
+  Future<AuthSessionDto?> register({
     required String namaPic,
     required String namaPerusahaan,
     required String email,
@@ -19,9 +39,12 @@ abstract class TeraRepository {
     required String passwordConfirmation,
   });
 
-  Future<AuthSessionDto> verifyRegisterOtp({
+  Future<AuthSessionDto?> verifyRegisterOtp({
     required String email,
     required String otpCode,
+    String? picName,
+    String? companyName,
+    String? phone,
   });
 
   Future<void> resendRegisterOtp({required String email});
@@ -120,6 +143,7 @@ abstract class TeraRepository {
     required String skemaBayar,
     required String lokasiSite,
     String catatanTeknis = '',
+    List<CartItemDto>? items,
   });
 
   // ---- Installments, Contracts & SLA ----
@@ -137,6 +161,8 @@ abstract class TeraRepository {
     required String bankPengirim,
     required String kodeTransfer,
     String? buktiTransferPath,
+    Uint8List? buktiTransferBytes,
+    String? buktiTransferFileName,
   });
 
   Future<List<KontrakSewaDto>> getContracts(
@@ -165,6 +191,7 @@ abstract class TeraRepository {
     required String fileName,
     required String filePath,
     required int fileSizeBytes,
+    Uint8List? fileBytes,
   });
 
   Future<KontrakSewaDto> removeContractDocument(int idRequest);
@@ -187,6 +214,7 @@ abstract class TeraRepository {
     required bool klaimTukarUnit,
     String? buktiLampiranNama,
     String? buktiLampiranPath,
+    Uint8List? buktiLampiranBytes,
   });
 
   Future<SlaTicketDto> confirmSlaTicket({
