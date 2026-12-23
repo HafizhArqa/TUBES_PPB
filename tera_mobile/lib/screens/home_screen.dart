@@ -1042,7 +1042,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Carousel banner promo di dalam box pure white (ukuran & gaya selaras Ringkasan Layanan + swiper nav)
+  // Banner promo yang bisa digeser di dalam card putih
   Widget _buildPromoCarousel(BuildContext context) {
     void goToSlide(int target) {
       final clamped = target.clamp(0, _promoSlides.length - 1);
@@ -1520,7 +1520,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Bagian atas card produk pure white (#FFFFFF) agar kontras tegas dgn background
+              // Bagian atas card produk (gambar perangkat)
               Container(
                 height: 84,
                 width: double.infinity,
@@ -2712,7 +2712,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Card bawah buat langsung ke halaman pusat bantuan (pure white #FFFFFF kontras dgn background)
+  // Card pintasan di bagian bawah buat buka halaman pusat bantuan
   Widget _buildCompactHelpStrip(BuildContext context) {
     return Container(
       decoration: BoxDecoration(

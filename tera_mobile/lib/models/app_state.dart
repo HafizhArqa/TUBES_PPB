@@ -69,7 +69,7 @@ class AppState extends ChangeNotifier {
   // Jumlah item di keranjang
   int cartCount = 2;
 
-  // Data sinkronisasi live dari Supabase (digunakan oleh HomeScreen & ProfileScreen)
+  // Data hasil sinkronisasi dari backend buat Beranda & Profil
   bool isSyncedWithBackend = false;
   api.DashboardSummaryDto? dashboardSummary;
   List<api.KontrakSewaDto> recentContracts = const <api.KontrakSewaDto>[];
@@ -247,7 +247,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Hydrates [AppState] with live Supabase session, company, dashboard, & notification data.
+  // Masukkan data user, perusahaan, ringkasan beranda, dan notifikasi dari backend ke AppState
   void syncFromBackend({
     required api.AuthSessionDto session,
     api.PelangganDto? activeCompany,
@@ -329,7 +329,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Resets backend-synced fields on logout.
+  // Hapus data sesi dari backend waktu user logout
   void clearBackendSession() {
     isSyncedWithBackend = false;
     dashboardSummary = null;
