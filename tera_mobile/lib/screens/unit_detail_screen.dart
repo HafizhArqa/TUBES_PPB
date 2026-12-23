@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../constants/app_colors.dart';
 import '../models/catalog_cart_state.dart';
 import '../models/unit_model.dart';
@@ -7,7 +8,6 @@ import '../utils/currency_formatter.dart';
 import '../widgets/catalog_device_illustrations.dart';
 import '../widgets/flash_toast.dart';
 
-/// Halaman Detail Perangkat (AppBar ala Marta, card pure putih + foto studio asli).
 class UnitDetailScreen extends StatefulWidget {
   final UnitModel unit;
   final VoidCallback onGoToCart;
@@ -110,12 +110,21 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: unit.isLowStock
-                                              ? AppColors.amberSoft
-                                              : AppColors.greenSoft,
+                                          color: Colors.white,
                                           borderRadius: BorderRadius.circular(
                                             20,
                                           ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF0F172A)
+                                                  .withValues(alpha: 0.05),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 1.5),
+                                            ),
+                                          ],
                                         ),
                                         child: Text(
                                           'Stok ${unit.stock} • ${unit.brand}',
@@ -123,7 +132,7 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.bold,
                                             color: unit.isLowStock
-                                                ? AppColors.amberDark
+                                                ? const Color(0xFFD97706)
                                                 : AppColors.greenDark,
                                           ),
                                         ),
@@ -134,10 +143,21 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                                           vertical: 4,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.primaryBlueSoft,
+                                          color: Colors.white,
                                           borderRadius: BorderRadius.circular(
                                             20,
                                           ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE2E8F0),
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF0F172A)
+                                                  .withValues(alpha: 0.05),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 1.5),
+                                            ),
+                                          ],
                                         ),
                                         child: Text(
                                           'SLA ${unit.slaScore}',
@@ -182,11 +202,19 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.scaffoldBg,
+                                      color: Colors.white,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: AppColors.border,
+                                        color: const Color(0xFFE2E8F0),
                                       ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF0F172A)
+                                              .withValues(alpha: 0.08),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -224,6 +252,7 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
                                         ),
                                         _StepIconBtn(
                                           icon: Icons.add_rounded,
+                                          iconColor: AppColors.primaryBlue,
                                           onTap: _selectedQty < unit.stock
                                               ? () => setState(
                                                   () => _selectedQty++,
@@ -523,8 +552,9 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
 class _StepIconBtn extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
+  final Color? iconColor;
 
-  const _StepIconBtn({required this.icon, required this.onTap});
+  const _StepIconBtn({required this.icon, required this.onTap, this.iconColor});
 
   @override
   Widget build(BuildContext context) {
@@ -536,7 +566,9 @@ class _StepIconBtn extends StatelessWidget {
         child: Icon(
           icon,
           size: 16,
-          color: onTap == null ? AppColors.textMuted : AppColors.navyDark,
+          color: onTap == null
+              ? AppColors.textMuted
+              : (iconColor ?? AppColors.navyDark),
         ),
       ),
     );
