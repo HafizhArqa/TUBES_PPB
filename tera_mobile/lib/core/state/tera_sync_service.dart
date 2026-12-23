@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/app_state.dart';
 import '../../models/catalog_cart_state.dart';
@@ -12,7 +11,7 @@ import 'company_store.dart';
 
 /// Unified helper that synchronizes all 4 modules' stores (`AuthStore`,
 /// `CompanyStore`, `BadgeStore`, `AppState`, `CatalogCartState`) from the
-/// active [TeraRepository] (live Supabase or mock in tests).
+/// active [TeraRepository] (shared PPWEB NestJS API, Supabase fallback, or mock).
 class TeraSyncService {
   TeraSyncService._();
 
@@ -23,14 +22,7 @@ class TeraSyncService {
     required AuthSessionDto session,
     bool resetCartOnCompanyChange = false,
   }) async {
-    String? authUid;
-    if (repository.isLiveBackend) {
-      try {
-        authUid = Supabase.instance.client.auth.currentUser?.id;
-      } catch (_) {
-        authUid = null;
-      }
-    }
+    final authUid = repository.isLiveBackend ? repository.currentAuthUid : null;
 
     AuthStore.instance.setAuthenticatedSession(session, authUid: authUid);
     companyStore.hydrateFromSession(session);
