@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'api_models.dart';
 import 'tera_repository.dart';
 
@@ -656,7 +658,22 @@ class MockTeraRepository implements TeraRepository {
   }
 
   @override
-  Future<void> register({
+  bool get isLiveBackend => false;
+
+  @override
+  String? get currentAuthUid => null;
+
+  @override
+  int get otpLength => 8;
+
+  @override
+  String? get lastDevOtpPreview => null;
+
+  @override
+  Future<AuthSessionDto?> tryRestoreSession() async => null;
+
+  @override
+  Future<AuthSessionDto?> register({
     required String namaPic,
     required String namaPerusahaan,
     required String email,
@@ -698,12 +715,16 @@ class MockTeraRepository implements TeraRepository {
     _companies = <PelangganDto>[newCompany, ..._companies];
     _activePelangganId = newCompany.idPelanggan;
     _cartsByCompany[newCompany.idPelanggan] = <CartItemDto>[];
+    return null;
   }
 
   @override
-  Future<AuthSessionDto> verifyRegisterOtp({
+  Future<AuthSessionDto?> verifyRegisterOtp({
     required String email,
     required String otpCode,
+    String? picName,
+    String? companyName,
+    String? phone,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     if (otpCode.trim().length != 6) {
@@ -1069,8 +1090,10 @@ class MockTeraRepository implements TeraRepository {
     required String skemaBayar,
     required String lokasiSite,
     String catatanTeknis = '',
+    List<CartItemDto>? items,
   }) async {
-    final cartItems = _cartsByCompany[idPelanggan] ?? const <CartItemDto>[];
+    final cartItems =
+        items ?? _cartsByCompany[idPelanggan] ?? const <CartItemDto>[];
     if (cartItems.isEmpty) {
       throw const ApiException(
         message: 'Keranjang masih kosong. Tambahkan perangkat terlebih dahulu.',
@@ -1166,6 +1189,8 @@ class MockTeraRepository implements TeraRepository {
     required String bankPengirim,
     required String kodeTransfer,
     String? buktiTransferPath,
+    Uint8List? buktiTransferBytes,
+    String? buktiTransferFileName,
   }) async {
     final idx = _invoices.indexWhere((i) => i.idInvoice == idInvoice);
     if (idx == -1) {
@@ -1314,6 +1339,7 @@ class MockTeraRepository implements TeraRepository {
     required String fileName,
     required String filePath,
     required int fileSizeBytes,
+    Uint8List? fileBytes,
   }) async {
     final idx = _contracts.indexWhere((c) => c.idRequest == idRequest);
     if (idx == -1) {
@@ -1385,6 +1411,7 @@ class MockTeraRepository implements TeraRepository {
     required bool klaimTukarUnit,
     String? buktiLampiranNama,
     String? buktiLampiranPath,
+    Uint8List? buktiLampiranBytes,
   }) async {
     final contract = _contracts.firstWhere(
       (c) => c.idRequest == idRequest && c.idPelanggan == idPelanggan,

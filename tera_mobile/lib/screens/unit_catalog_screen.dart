@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../constants/app_colors.dart';
+import '../core/state/tera_sync_service.dart';
 import '../models/catalog_cart_state.dart';
 import '../models/unit_model.dart';
 import '../utils/currency_formatter.dart';
@@ -10,14 +12,10 @@ import '../widgets/flash_toast.dart';
 import '../widgets/tera_brand_header.dart';
 import 'unit_detail_screen.dart';
 
-/// Halaman Daftar Unit / Katalog Perangkat (AppBar ala Marta, kartu pure putih + foto asli).
 class UnitCatalogScreen extends StatefulWidget {
   final VoidCallback onOpenCart;
 
-  const UnitCatalogScreen({
-    super.key,
-    required this.onOpenCart,
-  });
+  const UnitCatalogScreen({super.key, required this.onOpenCart});
 
   @override
   State<UnitCatalogScreen> createState() => _UnitCatalogScreenState();
@@ -28,7 +26,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
   String _searchQuery = '';
   CatalogFilterState _filter = const CatalogFilterState();
 
-  static const Color _pageBg = Color(0xFFF1F5F9);
+  static const Color _pageBg = AppColors.scaffoldBg;
   static const Color _cardBorder = Color(0xFFE2E8F0);
 
   @override
@@ -105,10 +103,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
   }
 
   Future<void> _openFilterSheet() async {
-    final next = await CatalogFilterBottomSheet.show(
-      context,
-      current: _filter,
-    );
+    final next = await CatalogFilterBottomSheet.show(context, current: _filter);
     if (next != null && mounted) {
       setState(() => _filter = next);
     }
@@ -118,10 +113,8 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => UnitDetailScreen(
-          unit: unit,
-          onGoToCart: widget.onOpenCart,
-        ),
+        builder: (_) =>
+            UnitDetailScreen(unit: unit, onGoToCart: widget.onOpenCart),
       ),
     );
   }
@@ -135,158 +128,173 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
         final units = _applyFilters(state);
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.dark,
+          value: SystemUiOverlayStyle.light,
           child: Scaffold(
-            backgroundColor: _pageBg,
-            body: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. AppBar persis branch marta + Search Pill & Filter Bulat
-                  TeraBrandHeader(
-                    bottomContent: _buildSearchAndFilterRow(),
-                  ),
+            backgroundColor: TeraBrandHeader.headerColor,
+            body: Column(
+              children: [
+                // 1. Sticky solid blue header + search bar pill & filter bulat
+                TeraBrandHeader(bottomContent: _buildSearchAndFilterRow()),
 
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 2. Category Chips Clean
-                        _buildCategoryChips(),
-                        const SizedBox(height: 14),
-
-                        // 3. Active Cart Strip
-                        if (state.cartItems.isNotEmpty) ...[
-                          _buildActiveCartBanner(state),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // 4. Section Header: Perangkat Siap Sewa
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Perangkat Siap Sewa',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            if (_hasAnyFilter)
-                              GestureDetector(
-                                onTap: _resetAll,
-                                child: const Padding(
-                                  padding: EdgeInsets.only(right: 10),
-                                  child: Text(
-                                    'Reset',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.redDanger,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            Text(
-                              '${units.length} model',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primaryBlue,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // 5. Grid 2 Kolom Kartu Pure Putih + Foto Asli Perangkat
-                        if (units.isEmpty)
-                          _buildEmptyState()
-                        else
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: units.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: 230,
-                                ),
-                            itemBuilder: (context, index) {
-                              final unit = units[index];
-                              return _PureWhiteUnitCard(
-                                unit: unit,
-                                inCartQty: state.quantityInCart(unit.id),
-                                onTap: () => _openUnitDetail(unit),
-                                onQuickAdd: () {
-                                  final ok = state.addUnitToCart(unit);
-                                  showFlashToast(
-                                    context,
-                                    ok
-                                        ? '${unit.name} ditambahkan ke keranjang.'
-                                        : 'Stok maksimal (${unit.stock} unit) tercapai.',
-                                    isSuccess: ok,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-
-                        const SizedBox(height: 18),
-
-                        // 6. Card Info Kalibrasi Pure Putih
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: _cardBorder),
-                            boxShadow: AppColors.softShadow,
-                          ),
-                          child: Row(
+                // 2. Curved rounded-top content sheet (stays below sticky header)
+                Expanded(
+                  child: TeraCurvedContentSheet(
+                    backgroundColor: _pageBg,
+                    child: RefreshIndicator(
+                      color: AppColors.primaryBlue,
+                      onRefresh: () async {
+                        try {
+                          await TeraSyncService.refreshActiveCompany(context);
+                        } catch (_) {}
+                      },
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 104),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryBlueSoft,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.verified_user_outlined,
-                                  size: 20,
-                                  color: AppColors.primaryBlue,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              const Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Unit Siap Deploy & Terkalibrasi',
+                              // 2. Category Chips Clean
+                              _buildCategoryChips(),
+                              const SizedBox(height: 14),
+
+                              // 3. Active Cart Strip
+                              if (state.cartItems.isNotEmpty) ...[
+                                _buildActiveCartBanner(state),
+                                const SizedBox(height: 16),
+                              ],
+
+                              // 4. Section Header: Perangkat Siap Sewa
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Perangkat Siap Sewa',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: AppFontSize.title,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.3,
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Sertifikasi frekuensi, baterai cadangan & garansi SLA 99.6%',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (_hasAnyFilter)
+                                    GestureDetector(
+                                      onTap: _resetAll,
+                                      child: const Padding(
+                                        padding: EdgeInsets.only(right: 10),
+                                        child: Text(
+                                          'Reset',
+                                          style: TextStyle(
+                                            fontSize: AppFontSize.description,
+                                            color: AppColors.redDanger,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Text(
+                                    '${units.length} model',
+                                    style: const TextStyle(
+                                      fontSize: AppFontSize.description,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+
+                              // 5. Grid 2 Kolom Kartu Pure Putih + Foto Asli Perangkat
+                              if (units.isEmpty)
+                                _buildEmptyState()
+                              else
+                                GridView.builder(
+                                  shrinkWrap: true,
+                                  padding: EdgeInsets.zero,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: units.length,
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                        mainAxisExtent: 244,
+                                      ),
+                                  itemBuilder: (context, index) {
+                                    final unit = units[index];
+                                    return _PureWhiteUnitCard(
+                                      unit: unit,
+                                      inCartQty: state.quantityInCart(unit.id),
+                                      onTap: () => _openUnitDetail(unit),
+                                      onQuickAdd: () {
+                                        final ok = state.addUnitToCart(unit);
+                                        showFlashToast(
+                                          context,
+                                          ok
+                                              ? '${unit.name} ditambahkan ke keranjang.'
+                                              : 'Stok maksimal (${unit.stock} unit) tercapai.',
+                                          isSuccess: ok,
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+
+                              const SizedBox(height: 18),
+
+                              // 6. Card Info Kalibrasi Pure Putih
+                              Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: _cardBorder),
+                                  boxShadow: AppColors.softShadow,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryBlueSoft,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.verified_user_outlined,
+                                        size: 20,
+                                        color: AppColors.primaryBlue,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Unit Siap Deploy & Terkalibrasi',
+                                            style: TextStyle(
+                                              fontSize: AppFontSize.subtitle,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          SizedBox(height: 2),
+                                          Text(
+                                            'Sertifikasi frekuensi, baterai cadangan & garansi SLA 99.6%',
+                                            style: TextStyle(
+                                              fontSize: AppFontSize.description,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
@@ -295,11 +303,11 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
@@ -307,7 +315,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
     );
   }
 
-  /// Baris pencarian pill pure putih + tombol filter bulat (identik branch marta).
+  /// Baris pencarian pill pure putih + tombol filter bulat di dalam header biru sticky.
   Widget _buildSearchAndFilterRow() {
     final activeFilters = _filter.activeFilterCount;
     final hasFilter = activeFilters > 0;
@@ -316,38 +324,31 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
       children: [
         Expanded(
           child: Container(
-            height: 48,
+            height: 46,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.border),
-              boxShadow: AppColors.softShadow,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0B1C38).withValues(alpha: 0.12),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _searchQuery = v),
               textInputAction: TextInputAction.search,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: AppFontSize.subtitle,
                 color: AppColors.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: 'Cari Radio HT, Repeater, merk...',
                 hintStyle: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.description,
                   color: AppColors.textMuted,
-                ),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(left: 14, right: 8),
-                  child: Icon(
-                    Icons.search_rounded,
-                    color: AppColors.textMuted,
-                    size: 21,
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 42,
-                  minHeight: 42,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -361,12 +362,20 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
                           color: AppColors.textMuted,
                         ),
                       )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 4,
+                    : const Padding(
+                        padding: EdgeInsets.only(right: 14, left: 6),
+                        child: Icon(
+                          Icons.search_rounded,
+                          color: AppColors.textMuted,
+                          size: 21,
+                        ),
+                      ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 42,
+                  minHeight: 42,
                 ),
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.fromLTRB(18, 13, 4, 13),
               ),
             ),
           ),
@@ -376,26 +385,18 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
           clipBehavior: Clip.none,
           children: [
             Material(
-              color: hasFilter ? AppColors.primaryBlue : Colors.white,
+              color: hasFilter ? AppColors.navyDark : Colors.white,
               shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: _openFilterSheet,
                 customBorder: const CircleBorder(),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: hasFilter
-                          ? AppColors.primaryBlue
-                          : AppColors.border,
-                    ),
-                    boxShadow: AppColors.softShadow,
-                  ),
+                child: SizedBox(
+                  width: 46,
+                  height: 46,
                   child: Icon(
                     Icons.tune_rounded,
-                    color: hasFilter ? Colors.white : AppColors.textPrimary,
+                    color: hasFilter ? Colors.white : AppColors.primaryBlue,
                     size: 20,
                   ),
                 ),
@@ -440,9 +441,8 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
           _CleanCategoryChip(
             label: 'Semua',
             selected: _filter.category == null,
-            onTap: () => setState(
-              () => _filter = _filter.copyWith(clearCategory: true),
-            ),
+            onTap: () =>
+                setState(() => _filter = _filter.copyWith(clearCategory: true)),
           ),
           ...UnitCategory.values.map((cat) {
             final selected = _filter.category == cat;
@@ -494,7 +494,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppFontSize.description,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
@@ -504,7 +504,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
               const Text(
                 'Lihat',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSize.description,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -543,7 +543,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
           const Text(
             'Perangkat tidak ditemukan',
             style: TextStyle(
-              fontSize: 13.5,
+              fontSize: AppFontSize.subtitle,
               fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,
             ),
@@ -554,7 +554,7 @@ class _UnitCatalogScreenState extends State<UnitCatalogScreen> {
             child: const Text(
               'Tampilkan Semua Perangkat',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppFontSize.description,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryBlue,
               ),
@@ -658,22 +658,31 @@ class _PureWhiteUnitCard extends StatelessWidget {
                       left: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7.5,
-                          vertical: 2.5,
+                          horizontal: 8,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: unit.isLowStock
-                              ? AppColors.amberSoft
-                              : AppColors.greenSoft,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0F172A)
+                                  .withValues(alpha: 0.06),
+                              blurRadius: 6,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
                         ),
                         child: Text(
-                          'Stok ${unit.stock}',
+                          unit.stock <= 0 ? 'Habis' : 'Stok ${unit.stock}',
                           style: TextStyle(
                             fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: unit.isLowStock
-                                ? AppColors.amberDark
+                            fontWeight: FontWeight.w800,
+                            color: unit.stock <= 0
+                                ? AppColors.redDanger
+                                : unit.isLowStock
+                                ? const Color(0xFFD97706)
                                 : AppColors.greenDark,
                           ),
                         ),
@@ -692,11 +701,11 @@ class _PureWhiteUnitCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${unit.category.label} • ${unit.shortCode}',
+                        '${unit.displayCategory} • ${unit.shortCode}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: AppFontSize.description,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryBlue,
                         ),
@@ -707,7 +716,7 @@ class _PureWhiteUnitCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: AppFontSize.subtitle,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary,
                           height: 1.24,
@@ -719,47 +728,67 @@ class _PureWhiteUnitCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: TeraFormatter.rupiah(
-                                      unit.monthlyPrice,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: TeraFormatter.rupiah(
+                                        unit.monthlyPrice,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: AppFontSize.subtitle,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.navyDark,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.navyDark,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                                    const TextSpan(
+                                      text: '/bln',
+                                      style: TextStyle(
+                                        fontSize: AppFontSize.description,
+                                        color: AppColors.textSecondary,
+                                      ),
                                     ),
-                                  ),
-                                  const TextSpan(
-                                    text: '/bln',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                maxLines: 1,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 4),
                           InkWell(
                             onTap: onQuickAdd,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(9),
                             child: Container(
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
                                 color: inCartQty > 0
                                     ? AppColors.primaryBlue
-                                    : AppColors.primaryBlueSoft,
-                                borderRadius: BorderRadius.circular(8),
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(9),
+                                border: inCartQty > 0
+                                    ? null
+                                    : Border.all(
+                                        color: const Color(0xFFE2E8F0),
+                                      ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: inCartQty > 0
+                                        ? AppColors.primaryBlue.withValues(
+                                            alpha: 0.28,
+                                          )
+                                        : const Color(0xFF0F172A)
+                                              .withValues(alpha: 0.10),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2.5),
+                                  ),
+                                ],
                               ),
                               child: Center(
                                 child: inCartQty > 0

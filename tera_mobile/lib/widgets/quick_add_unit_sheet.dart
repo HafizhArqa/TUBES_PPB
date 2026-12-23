@@ -248,41 +248,67 @@ class _QuickAddUnitBottomSheetState extends State<QuickAddUnitBottomSheet> {
                               ),
                               const SizedBox(width: 8),
                               if (qty == 0)
-                                ElevatedButton(
-                                  onPressed: () {
-                                    state.addUnitToCart(unit);
-                                    showFlashToast(
-                                      context,
-                                      '${unit.name} ditambahkan ke keranjang.',
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryBlueSoft,
-                                    foregroundColor: AppColors.primaryBlue,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
                                     ),
-                                    minimumSize: Size.zero,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF0F172A)
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
                                   ),
-                                  child: const Text(
-                                    '+ Tambah',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                                  child: TextButton(
+                                    onPressed: () {
+                                      state.addUnitToCart(unit);
+                                      showFlashToast(
+                                        context,
+                                        '${unit.name} ditambahkan ke keranjang.',
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: AppColors.primaryBlue,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      '+ Tambah',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 )
                               else
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: AppColors.scaffoldBg,
+                                    color: Colors.white,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: AppColors.border),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF0F172A)
+                                            .withValues(alpha: 0.08),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -298,6 +324,7 @@ class _QuickAddUnitBottomSheetState extends State<QuickAddUnitBottomSheet> {
                                           child: Icon(
                                             Icons.remove_rounded,
                                             size: 16,
+                                            color: AppColors.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -310,6 +337,7 @@ class _QuickAddUnitBottomSheetState extends State<QuickAddUnitBottomSheet> {
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w800,
+                                            color: AppColors.navyDark,
                                           ),
                                         ),
                                       ),
@@ -333,6 +361,7 @@ class _QuickAddUnitBottomSheetState extends State<QuickAddUnitBottomSheet> {
                                           child: Icon(
                                             Icons.add_rounded,
                                             size: 16,
+                                            color: AppColors.primaryBlue,
                                           ),
                                         ),
                                       ),
