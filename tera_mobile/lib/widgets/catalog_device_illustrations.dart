@@ -3,6 +3,8 @@ import '../constants/app_colors.dart';
 import '../models/unit_model.dart';
 
 /// Menampilkan foto asli studio perangkat (anti-crop `BoxFit.contain`) pada latar pure putih.
+/// Mendukung URL gambar dari Supabase Storage (`tera-unit-images`) dengan fallback
+/// otomatis ke foto studio lokal `assets/images/units/`.
 class UnitStudioArtwork extends StatelessWidget {
   final UnitModel unit;
   final double size;
@@ -15,19 +17,32 @@ class UnitStudioArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final assetWidget = Image.asset(
+      unit.imageAsset,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => Icon(
+        _fallbackIcon(unit.category),
+        size: size * 0.52,
+        color: AppColors.primaryBlue,
+      ),
+    );
+
+    final remoteUrl = unit.imageUrl;
+    final hasRemote = remoteUrl != null &&
+        (remoteUrl.startsWith('http://') || remoteUrl.startsWith('https://'));
+
     return SizedBox(
       width: size * 1.25,
       height: size,
-      child: Image.asset(
-        unit.imageAsset,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, _, _) => Icon(
-          _fallbackIcon(unit.category),
-          size: size * 0.52,
-          color: AppColors.primaryBlue,
-        ),
-      ),
+      child: hasRemote
+          ? Image.network(
+              remoteUrl,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, _, _) => assetWidget,
+            )
+          : assetWidget,
     );
   }
 

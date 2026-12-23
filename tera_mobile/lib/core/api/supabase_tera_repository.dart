@@ -41,6 +41,15 @@ class SupabaseTeraRepository implements TeraRepository {
   @override
   bool get isLiveBackend => true;
 
+  @override
+  String? get currentAuthUid => _client.auth.currentUser?.id;
+
+  @override
+  int get otpLength => 8;
+
+  @override
+  String? get lastDevOtpPreview => null;
+
   User _requireAuthUser() {
     final user = _client.auth.currentUser;
     if (user == null) {
