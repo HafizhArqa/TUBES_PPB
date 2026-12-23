@@ -37,7 +37,7 @@ class _EditCompanyScreenState extends State<EditCompanyScreen> {
     _npwpCtrl = TextEditingController(text: state.companyNpwp);
     _addressCtrl = TextEditingController(text: state.companyAddress);
     _phoneCtrl = TextEditingController(text: state.companyPhone);
-    // Automatically open edit mode if required B2B fields are still incomplete.
+    // Langsung buka mode edit kalau NPWP atau alamat perusahaan masih kosong
     if (state.companyNpwp.trim().isEmpty ||
         state.companyAddress.trim().isEmpty) {
       _isEditing = true;

@@ -30,7 +30,7 @@ class HelpCenterScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Card hero layanan dukungan pelanggan (biru solid selaras Dashboard)
+                      // Card info layanan bantuan pelanggan di bagian atas
                       Container(
                         width: double.infinity,
                         clipBehavior: Clip.antiAlias,

@@ -81,7 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    // Avatar inisial flat solid-blue (selaras dengan Dashboard)
+                                    // Avatar inisial nama user
                                     Stack(
                                       clipBehavior: Clip.none,
                                       children: [
@@ -336,7 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 const SizedBox(height: 20),
 
-                // Tombol keluar akun (pure white + border tipis + shadow halus + icon/teks merah)
+                // Tombol keluar dari akun
                 Container(
                   width: double.infinity,
                   height: 50,
