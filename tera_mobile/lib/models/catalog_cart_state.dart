@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import '../core/api/api_models.dart' as api;
 import '../utils/currency_formatter.dart';
 import 'cart_models.dart';
 import 'unit_model.dart';
 
 /// State mandiri khusus Modul 3 (Katalog Unit, Keranjang Sewa & Pengajuan B2B).
-/// Data PIC & Perusahaan Mitra mengikuti data akun yang terdaftar di Modul Profil (Marta).
+/// Data PIC, Perusahaan Mitra, dan Katalog disinkronkan dari Supabase saat login.
 class CatalogCartState extends ChangeNotifier {
   static final CatalogCartState instance = CatalogCartState._internal();
   CatalogCartState._internal();
 
-  // PIC & notifikasi sinkron dengan data akun di branch marta
-  final String picName = 'Jack Karabiner';
-  final String picWhatsapp = '+62 812-9876-5432';
+  // PIC & notifikasi sinkron dengan data akun aktif
+  String picName = 'Jack Karabiner';
+  String picWhatsapp = '+62 812-9876-5432';
   int unreadNotificationCount = 3;
+  int? activeRemotePelangganId;
+  bool isSyncedWithBackend = false;
 
   String get initials {
     final parts = picName.trim().split(RegExp(r'\s+'));
@@ -22,7 +25,7 @@ class CatalogCartState extends ChangeNotifier {
   }
 
   // Perusahaan mitra terdaftar otomatis dari akun/profil B2B (tidak dipilih manual di keranjang)
-  final CompanyEntity registeredCompany = CompanyEntity(
+  CompanyEntity registeredCompany = CompanyEntity(
     idPelanggan: 'PLG-001',
     namaPerusahaan: 'PT Karya Nusantara Mandiri',
     npwp: '01.234.567.8-901.000',
@@ -37,10 +40,8 @@ class CatalogCartState extends ChangeNotifier {
       registeredCompany.missingProfileFields;
   bool get isProfileComplete => registeredCompany.isProfileComplete;
 
-  // Katalog 12 model perangkat TERA
-  final List<UnitModel> catalogUnits = List<UnitModel>.unmodifiable(
-    defaultCatalogUnits,
-  );
+  // Katalog perangkat TERA (default lokal untuk offline/test, diganti data Supabase saat live)
+  List<UnitModel> catalogUnits = List<UnitModel>.from(defaultCatalogUnits);
 
   // Keranjang awal (5x CP1660 + 2x RD988S = Rp 5.950.000/bln -> Rp 71.400.000 / 12 bln)
   final List<CartItem> cartItems = [
@@ -221,6 +222,143 @@ class CatalogCartState extends ChangeNotifier {
     return record;
   }
 
+  /// Sinkronisasi data perusahaan, PIC, dan katalog dari backend Supabase.
+  void syncFromBackend({
+    required api.AuthSessionDto session,
+    api.PelangganDto? activeCompany,
+    List<api.UnitDto>? units,
+    int? unreadNotifCount,
+    bool resetCartOnCompanyChange = false,
+  }) {
+    final company = activeCompany ??
+        session.companies
+            .where((c) => c.idPelanggan == session.activePelangganId)
+            .firstOrNull;
+
+    final switchedCompany = activeRemotePelangganId != null &&
+        company != null &&
+        activeRemotePelangganId != company.idPelanggan;
+
+    picName = session.user.nama.isNotEmpty ? session.user.nama : 'Mitra TERA';
+    picWhatsapp = session.user.telepon.isNotEmpty
+        ? session.user.telepon
+        : (company?.telepon ?? '');
+    if (unreadNotifCount != null) {
+      unreadNotificationCount = unreadNotifCount;
+    }
+
+    if (company != null) {
+      activeRemotePelangganId = company.idPelanggan;
+      registeredCompany = CompanyEntity(
+        idPelanggan: 'PLG-${company.idPelanggan}',
+        namaPerusahaan: company.namaPerusahaan,
+        npwp: company.npwp,
+        telepon: company.telepon.isNotEmpty
+            ? company.telepon
+            : company.teleponKantor,
+        alamat: company.alamat,
+      );
+    }
+
+    if (units != null && units.isNotEmpty) {
+      final total = units.length;
+      final mapped = <UnitModel>[
+        for (var i = 0; i < total; i++)
+          UnitModel.fromDto(units[i], releaseOrder: total - i),
+      ];
+      catalogUnits = mapped;
+
+      // On first sync from live Supabase, clear initial demo cart items so live cart starts clean
+      // (or on company switch so Multi-PT isolation stays strict).
+      if (!isSyncedWithBackend || switchedCompany || resetCartOnCompanyChange) {
+        cartItems.clear();
+      } else {
+        // Refresh existing cart items with latest stock & prices from Supabase.
+        final byId = <String, UnitModel>{for (final u in mapped) u.id: u};
+        cartItems.removeWhere((c) => !byId.containsKey(c.unit.id));
+        for (var i = 0; i < cartItems.length; i++) {
+          final latest = byId[cartItems[i].unit.id]!;
+          final clampedQty = cartItems[i].quantity.clamp(1, latest.stock > 0 ? latest.stock : 1);
+          cartItems[i] = CartItem(unit: latest, quantity: clampedQty);
+        }
+      }
+    }
+
+    isSyncedWithBackend = true;
+    notifyListeners();
+  }
+
+  /// Konversi item keranjang saat ini ke list DTO untuk dikirim ke `SupabaseTeraRepository`.
+  List<api.CartItemDto> toCartItemDtos() {
+    return cartItems.map((item) {
+      return api.CartItemDto(
+        unit: api.UnitDto(
+          idUnit: item.unit.remoteId ?? 0,
+          kodeUnit: item.unit.sku,
+          namaUnit: item.unit.name,
+          kategori: item.unit.displayCategory,
+          merk: item.unit.brand,
+          hargaSewaBulanan: item.unit.monthlyPrice,
+          hargaBeli: item.unit.buyPrice,
+          stokTersedia: item.unit.stock,
+          imageUrl: item.unit.imageUrl,
+        ),
+        qty: item.quantity,
+      );
+    }).toList();
+  }
+
+  /// Records a submitted remote request locally and empties the cart.
+  RentalRequestRecord recordRemoteSubmission({
+    required String requestCode,
+    required TransactionScheme scheme,
+    required int durationMonths,
+    required String paymentPlan,
+    required String siteLocation,
+    required String technicalNotes,
+  }) {
+    final now = DateTime.now();
+    final snapshotItems = cartItems
+        .map((e) => CartItem(unit: e.unit, quantity: e.quantity))
+        .toList(growable: false);
+    final estimatedMonthly =
+        scheme == TransactionScheme.kontrakSewa ? cartMonthlySubtotal : 0;
+    final estimatedTotal = scheme == TransactionScheme.kontrakSewa
+        ? cartMonthlySubtotal * durationMonths
+        : cartBuySubtotal;
+    final waMessage = buildWhatsappPreview(
+      scheme: scheme,
+      durationMonths: durationMonths,
+      paymentPlan: paymentPlan,
+      siteLocation: siteLocation,
+      technicalNotes: technicalNotes,
+    );
+    final record = RentalRequestRecord(
+      requestCode: requestCode,
+      createdAt: now,
+      company: CompanyEntity(
+        idPelanggan: registeredCompany.idPelanggan,
+        namaPerusahaan: registeredCompany.namaPerusahaan,
+        npwp: registeredCompany.npwp,
+        telepon: registeredCompany.telepon,
+        alamat: registeredCompany.alamat,
+      ),
+      scheme: scheme,
+      durationMonths: durationMonths,
+      paymentPlan: paymentPlan,
+      siteLocation: siteLocation.trim(),
+      technicalNotes: technicalNotes.trim(),
+      items: snapshotItems,
+      estimatedMonthly: estimatedMonthly,
+      estimatedTotal: estimatedTotal,
+      whatsappMessage: waMessage,
+    );
+    submittedRequests.insert(0, record);
+    cartItems.clear();
+    notifyListeners();
+    return record;
+  }
+
   /// Sinkronisasi ulang data perusahaan (berguna saat integrasi atau pengujian).
   void updateRegisteredCompany({
     required String namaPerusahaan,
@@ -237,13 +375,20 @@ class CatalogCartState extends ChangeNotifier {
   }
 
   void resetDefaults() {
+    isSyncedWithBackend = false;
+    activeRemotePelangganId = null;
+    picName = 'Jack Karabiner';
+    picWhatsapp = '+62 812-9876-5432';
     unreadNotificationCount = 3;
-    registeredCompany
-      ..namaPerusahaan = 'PT Karya Nusantara Mandiri'
-      ..npwp = '01.234.567.8-901.000'
-      ..telepon = '(021) 5299-4400'
-      ..alamat =
-          'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said, Jakarta Selatan 12950';
+    catalogUnits = List<UnitModel>.from(defaultCatalogUnits);
+    registeredCompany = CompanyEntity(
+      idPelanggan: 'PLG-001',
+      namaPerusahaan: 'PT Karya Nusantara Mandiri',
+      npwp: '01.234.567.8-901.000',
+      telepon: '(021) 5299-4400',
+      alamat:
+          'Gedung Cyber 2 Tower Lt. 14, Jl. H.R. Rasuna Said, Jakarta Selatan 12950',
+    );
     cartItems
       ..clear()
       ..addAll([

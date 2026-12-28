@@ -1,3 +1,5 @@
+import '../core/api/api_models.dart';
+
 /// Kategori perangkat telekomunikasi pada katalog B2B TERA.
 enum UnitCategory {
   handyTalky('Handy Talky'),
@@ -7,17 +9,40 @@ enum UnitCategory {
 
   final String label;
   const UnitCategory(this.label);
+
+  static UnitCategory fromBackendLabel(String raw) {
+    final lower = raw.toLowerCase();
+    if (lower.contains('repeater') || lower.contains('microwave')) {
+      return UnitCategory.repeater;
+    }
+    if (lower.contains('rig') ||
+        lower.contains('base') ||
+        lower.contains('hf') ||
+        lower.contains('ssb')) {
+      return UnitCategory.radioRig;
+    }
+    if (lower.contains('antena') ||
+        lower.contains('antenna') ||
+        lower.contains('power') ||
+        lower.contains('battery')) {
+      return UnitCategory.antena;
+    }
+    return UnitCategory.handyTalky;
+  }
 }
 
 /// Representasi model perangkat sesuai entitas database `UNIT` TERA.
 class UnitModel {
   final String id;
+  final int? remoteId;
   final String sku;
   final String shortCode;
   final String name;
   final String brand;
   final UnitCategory category;
+  final String? rawCategory;
   final String imageAsset;
+  final String? imageUrl;
   final int monthlyPrice;
   final int buyPrice;
   final int stock;
@@ -32,12 +57,15 @@ class UnitModel {
 
   const UnitModel({
     required this.id,
+    this.remoteId,
     required this.sku,
     required this.shortCode,
     required this.name,
     required this.brand,
     required this.category,
+    this.rawCategory,
     required this.imageAsset,
+    this.imageUrl,
     required this.monthlyPrice,
     required this.buyPrice,
     required this.stock,
@@ -51,8 +79,82 @@ class UnitModel {
     required this.releaseOrder,
   });
 
+  String get displayCategory =>
+      (rawCategory != null && rawCategory!.trim().isNotEmpty)
+          ? rawCategory!.trim()
+          : category.label;
+
   bool get isLowStock => stock > 0 && stock < 10;
   bool get isOutOfStock => stock <= 0;
+
+  factory UnitModel.fromDto(UnitDto dto, {int releaseOrder = 1}) {
+    final cat = UnitCategory.fromBackendLabel(dto.kategori);
+    final short = dto.kodeUnit.length > 12
+        ? dto.kodeUnit.substring(dto.kodeUnit.length - 10)
+        : dto.kodeUnit;
+    return UnitModel(
+      id: 'unit-${dto.idUnit}',
+      remoteId: dto.idUnit,
+      sku: dto.kodeUnit,
+      shortCode: short,
+      name: dto.namaUnit,
+      brand: dto.merk.toUpperCase(),
+      category: cat,
+      rawCategory: dto.kategori,
+      imageAsset: _resolveLocalStudioAsset(dto, cat),
+      imageUrl: dto.imageUrl,
+      monthlyPrice: dto.hargaSewaBulanan,
+      buyPrice: dto.hargaBeli,
+      stock: dto.stokTersedia,
+      slaScore: '99.6%',
+      frequency: dto.frekuensi.isNotEmpty ? dto.frekuensi : 'UHF / VHF Enterprise',
+      powerOutput: 'Enterprise Grade',
+      channels: dto.kategori,
+      protection: 'Terkalibrasi • Standar Industri',
+      accessories: 'Unit Utama, Charger/Power Supply, Manual & Sertifikat Uji',
+      description: dto.deskripsi.isNotEmpty
+          ? dto.deskripsi
+          : 'Perangkat komunikasi profesional siap deploy dari PT Utama Telekomindo.',
+      releaseOrder: releaseOrder,
+    );
+  }
+
+  static String _resolveLocalStudioAsset(UnitDto dto, UnitCategory cat) {
+    final text = '${dto.namaUnit} ${dto.kodeUnit} ${dto.merk}'.toLowerCase();
+    if (text.contains('cp1660')) {
+      return 'assets/images/units/motorola_cp1660.png';
+    }
+    if (text.contains('slr') || text.contains('5300')) {
+      return 'assets/images/units/motorola_slr5300.png';
+    }
+    if (text.contains('p8660') || text.contains('p6620')) {
+      return 'assets/images/units/motorola_xir_p6620i.jpg';
+    }
+    if (text.contains('c2620') || text.contains('p3688')) {
+      return 'assets/images/units/motorola_xir_p3688.png';
+    }
+    if (text.contains('m8628') || text.contains('m3688') || text.contains('radio base')) {
+      return 'assets/images/units/motorola_xir_m3688.jpg';
+    }
+    if (text.contains('hytera') && text.contains('rd988')) {
+      return 'assets/images/units/hytera_rd988s.png';
+    }
+    if (text.contains('icom') && text.contains('2300')) {
+      return 'assets/images/units/icom_ic2300h.png';
+    }
+    if (text.contains('barrett') || text.contains('hf ssb')) {
+      return 'assets/images/units/hytera_md788.png';
+    }
+    if (text.contains('microwave') || text.contains('ericsson')) {
+      return 'assets/images/units/icom_fr5300.webp';
+    }
+    return switch (cat) {
+      UnitCategory.handyTalky => 'assets/images/units/motorola_cp1660.png',
+      UnitCategory.radioRig => 'assets/images/units/motorola_xir_m3688.jpg',
+      UnitCategory.repeater => 'assets/images/units/motorola_slr5300.png',
+      UnitCategory.antena => 'assets/images/units/hustler_g7440.jpg',
+    };
+  }
 }
 
 /// 12 model perangkat siap sewa sesuai katalog PT Utama Telekomindo (TERA).

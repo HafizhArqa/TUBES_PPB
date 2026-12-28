@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
 import '../constants/app_colors.dart';
+import '../core/api/api_models.dart';
+import '../core/api/tera_repository.dart';
+import '../core/state/company_store.dart';
+import '../core/state/tera_sync_service.dart';
 import '../models/cart_models.dart';
 import '../models/catalog_cart_state.dart';
 import '../utils/currency_formatter.dart';
@@ -9,16 +15,12 @@ import '../widgets/flash_toast.dart';
 import '../widgets/quick_add_unit_sheet.dart';
 import '../widgets/submission_success_sheet.dart';
 import '../widgets/tera_brand_header.dart';
+import 'edit_company_screen.dart';
 
-/// Halaman Keranjang Sewa & Formulir Pengajuan B2B
-/// (AppBar persis branch marta, kartu pure putih, tombol aksi sejajar horizontal, perusahaan read-only dari akun).
 class CartScreen extends StatefulWidget {
   final VoidCallback onExploreCatalog;
 
-  const CartScreen({
-    super.key,
-    required this.onExploreCatalog,
-  });
+  const CartScreen({super.key, required this.onExploreCatalog});
 
   @override
   State<CartScreen> createState() => _CartScreenState();
@@ -36,6 +38,7 @@ class _CartScreenState extends State<CartScreen> {
   String _rentalPaymentPlan = 'Angsuran Bulanan';
   String _buyPaymentPlan = 'Transfer Penuh (100%)';
   bool _waPreviewExpanded = false;
+  bool _isSubmitting = false;
 
   static const _durationOptions = [6, 12, 18, 24, 36, 48, 60];
   static const _rentalPaymentPlans = [
@@ -49,7 +52,7 @@ class _CartScreenState extends State<CartScreen> {
     'DP 50% + Pelunasan BAST',
   ];
 
-  static const Color _pageBg = Color(0xFFF1F5F9);
+  static const Color _pageBg = AppColors.scaffoldBg;
 
   String get _activePaymentPlan => _scheme == TransactionScheme.kontrakSewa
       ? _rentalPaymentPlan
@@ -71,11 +74,17 @@ class _CartScreenState extends State<CartScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'Kosongkan Keranjang?',
-          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+          style: TextStyle(
+            fontSize: AppFontSize.title,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         content: Text(
           'Semua ${state.cartCount} model (${state.totalCartUnits} unit) akan dihapus dari daftar pengajuan.',
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: const TextStyle(
+            fontSize: AppFontSize.description,
+            color: AppColors.textSecondary,
+          ),
         ),
         actions: [
           TextButton(
@@ -134,7 +143,7 @@ class _CartScreenState extends State<CartScreen> {
                 'Profil Perusahaan Belum Lengkap',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: AppFontSize.title,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textPrimary,
                 ),
@@ -144,7 +153,7 @@ class _CartScreenState extends State<CartScreen> {
                 'Pengajuan B2B membutuhkan kelengkapan profil akun: $missing. Silakan lengkapi di halaman Profil Akun & NPWP.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.description,
                   color: AppColors.textSecondary,
                   height: 1.45,
                 ),
@@ -155,11 +164,29 @@ class _CartScreenState extends State<CartScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    showFlashToast(
-                      context,
-                      'Lengkapi data perusahaan pada menu Profil Akun (Modul 2).',
-                      isSuccess: false,
-                    );
+                    TeraRepository? repo;
+                    try {
+                      repo = Provider.of<TeraRepository>(
+                        context,
+                        listen: false,
+                      );
+                    } catch (_) {
+                      repo = null;
+                    }
+                    if (repo != null && repo.isLiveBackend) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const EditCompanyScreen(),
+                        ),
+                      );
+                    } else {
+                      showFlashToast(
+                        context,
+                        'Lengkapi data perusahaan pada menu Profil Akun (Modul 2).',
+                        isSuccess: false,
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
@@ -171,7 +198,7 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                   ),
                   child: const Text(
-                    'Mengerti',
+                    'Lengkapi Profil',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -183,7 +210,8 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  void _handleSubmitRequest(CatalogCartState state) {
+  Future<void> _handleSubmitRequest(CatalogCartState state) async {
+    if (_isSubmitting) return;
     if (state.cartItems.isEmpty) {
       showFlashToast(
         context,
@@ -204,6 +232,79 @@ class _CartScreenState extends State<CartScreen> {
         'Lokasi site pemasangan wajib diisi.',
         isSuccess: false,
       );
+      return;
+    }
+
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
+
+    if (repo != null && repo.isLiveBackend) {
+      setState(() => _isSubmitting = true);
+      try {
+        final companyId =
+            context.read<CompanyStore>().activePelanggan?.idPelanggan ??
+            state.activeRemotePelangganId ??
+            0;
+        if (companyId <= 0) {
+          throw const ApiException(
+            message: 'Data perusahaan belum ditemukan. Muat ulang profil Anda.',
+            statusCode: 422,
+          );
+        }
+
+        final createdContract = await repo.submitRentalRequest(
+          idPelanggan: companyId,
+          jenisTransaksi: _scheme == TransactionScheme.beliLepas
+              ? 'beli'
+              : 'sewa',
+          durasiBulan: _durationMonths,
+          skemaBayar: _activePaymentPlan,
+          lokasiSite: _siteCtrl.text.trim(),
+          catatanTeknis: _notesCtrl.text.trim(),
+          items: state.toCartItemDtos(),
+        );
+
+        final record = state.recordRemoteSubmission(
+          requestCode: createdContract.nomorKontrak,
+          scheme: _scheme,
+          durationMonths: _durationMonths,
+          paymentPlan: _activePaymentPlan,
+          siteLocation: _siteCtrl.text,
+          technicalNotes: _notesCtrl.text,
+        );
+
+        if (mounted) {
+          await TeraSyncService.refreshActiveCompany(context);
+        }
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+
+        showFlashToast(
+          context,
+          'Pengajuan ${record.requestCode} berhasil tersimpan ke server TERA.',
+        );
+        SubmissionSuccessBottomSheet.show(
+          context,
+          record: record,
+          onBackToCatalog: widget.onExploreCatalog,
+        );
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        showFlashToast(context, e.message, isSuccess: false);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        showFlashToast(
+          context,
+          'Gagal mengirim pengajuan ke server Backend TERA. Coba lagi.',
+          isSuccess: false,
+        );
+      }
       return;
     }
 
@@ -239,179 +340,261 @@ class _CartScreenState extends State<CartScreen> {
             : state.cartBuySubtotal;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle.dark,
+          value: SystemUiOverlayStyle.light,
           child: Scaffold(
-            backgroundColor: _pageBg,
+            backgroundColor: TeraBrandHeader.headerColor,
             body: Column(
               children: [
-                // 1. AppBar persis branch marta
+                // 1. Sticky solid blue header
                 const TeraBrandHeader(),
 
-                // 2. Scrollable Cart Body
+                // 2. Curved rounded-top content sheet + pinned bottom checkout dock
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  child: TeraCurvedContentSheet(
+                    backgroundColor: _pageBg,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Header judul Keranjang + tombol + Tambah Unit & Kosongkan
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Keranjang Sewa',
-                                    style: TextStyle(
-                                      fontSize: 16.5,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.3,
-                                      color: AppColors.textPrimary,
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              16,
+                              16,
+                              state.cartItems.isEmpty ? 104 : 24,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Header: tombol ← Kembali di KIRI, judul Keranjang Sewa RATA TENGAH, tombol hapus di kanan
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 38,
+                                  ),
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 88,
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            const Text(
+                                              'Keranjang Sewa',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: AppFontSize.title,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.3,
+                                                color: AppColors.textPrimary,
+                                              ),
+                                            ),
+                                            if (state.cartItems.isNotEmpty)
+                                              Text(
+                                                '${state.cartCount} model • ${state.totalCartUnits} unit siap diajukan',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                textAlign: TextAlign.center,
+                                                style: const TextStyle(
+                                                  fontSize:
+                                                      AppFontSize.description,
+                                                  color:
+                                                      AppColors.textSecondary,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: InkWell(
+                                          onTap: widget.onExploreCatalog,
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              border: Border.all(
+                                                color: const Color(0xFFE2E8F0),
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: const Color(0xFF0F172A)
+                                                      .withValues(alpha: 0.08),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 3),
+                                                ),
+                                              ],
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.arrow_back_rounded,
+                                                  size: 14.5,
+                                                  color: AppColors.primaryBlue,
+                                                ),
+                                                SizedBox(width: 3),
+                                                Text(
+                                                  'Kembali',
+                                                  style: TextStyle(
+                                                    fontSize:
+                                                        AppFontSize.description,
+                                                    fontWeight: FontWeight.bold,
+                                                    color:
+                                                        AppColors.primaryBlue,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (state.cartItems.isNotEmpty)
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: Tooltip(
+                                            message: 'Kosongkan Keranjang',
+                                            child: InkWell(
+                                              onTap: () =>
+                                                  _confirmClearCart(state),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              child: Container(
+                                                width: 34,
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  border: Border.all(
+                                                    color: const Color(
+                                                      0xFFE2E8F0,
+                                                    ),
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: const Color(
+                                                        0xFF0F172A,
+                                                      ).withValues(alpha: 0.08),
+                                                      blurRadius: 10,
+                                                      offset: const Offset(
+                                                        0,
+                                                        3,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Icon(
+                                                  Icons.delete_sweep_outlined,
+                                                  size: 19,
+                                                  color: AppColors.redDanger,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+
+                                if (state.cartItems.isEmpty)
+                                  _buildEmptyCartCard()
+                                else ...[
+                                  // Kartu Item Keranjang Pure Putih (aksi -, qty, +, hapus SEJAJAR HORIZONTAL)
+                                  ...state.cartItems.map(
+                                    (item) => Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 11,
+                                      ),
+                                      child: _HorizontalCartItemCard(
+                                        item: item,
+                                        isRentalScheme: isRent,
+                                        onIncrement: () {
+                                          final ok = state.updateCartQuantity(
+                                            item.unit.id,
+                                            item.quantity + 1,
+                                          );
+                                          if (!ok) {
+                                            showFlashToast(
+                                              context,
+                                              'Stok maksimal tersedia: ${item.unit.stock} unit.',
+                                              isSuccess: false,
+                                            );
+                                          }
+                                        },
+                                        onDecrement: () {
+                                          if (item.quantity <= 1) {
+                                            state.removeFromCart(item.unit.id);
+                                            showFlashToast(
+                                              context,
+                                              '${item.unit.name} dihapus dari keranjang.',
+                                            );
+                                          } else {
+                                            state.updateCartQuantity(
+                                              item.unit.id,
+                                              item.quantity - 1,
+                                            );
+                                          }
+                                        },
+                                        onRemove: () {
+                                          state.removeFromCart(item.unit.id);
+                                          showFlashToast(
+                                            context,
+                                            '${item.unit.name} dihapus dari keranjang.',
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
-                                  if (state.cartItems.isNotEmpty)
-                                    Text(
-                                      '${state.cartCount} model • ${state.totalCartUnits} unit siap diajukan',
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            InkWell(
-                              onTap: () =>
-                                  QuickAddUnitBottomSheet.show(context),
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: AppColors.border),
-                                  boxShadow: AppColors.softShadow,
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.add_rounded,
-                                      size: 15,
-                                      color: AppColors.primaryBlue,
-                                    ),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      'Tambah Unit',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.primaryBlue,
-                                      ),
-                                    ),
+                                  const SizedBox(height: 4),
+
+                                  // Banner B2B jika profil akun belum lengkap
+                                  if (!state.isProfileComplete) ...[
+                                    _buildIncompleteB2bBanner(state),
+                                    const SizedBox(height: 12),
                                   ],
-                                ),
-                              ),
+
+                                  // Card Skema & Detail Pengajuan B2B Pure Putih
+                                  Form(
+                                    key: _formKey,
+                                    child: _buildB2bFormCard(state, isRent),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // Accordion Preview Pesan WhatsApp Admin Pure Putih
+                                  _buildWhatsappAccordion(state),
+                                  const SizedBox(height: 8),
+                                ],
+                              ],
                             ),
-                            if (state.cartItems.isNotEmpty) ...[
-                              const SizedBox(width: 4),
-                              IconButton(
-                                tooltip: 'Kosongkan Keranjang',
-                                onPressed: () => _confirmClearCart(state),
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(
-                                  Icons.delete_sweep_outlined,
-                                  size: 20,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
 
-                        if (state.cartItems.isEmpty)
-                          _buildEmptyCartCard()
-                        else ...[
-                          // Kartu Item Keranjang Pure Putih (aksi -, qty, +, hapus SEJAJAR HORIZONTAL)
-                          ...state.cartItems.map(
-                            (item) => Padding(
-                              padding: const EdgeInsets.only(bottom: 11),
-                              child: _HorizontalCartItemCard(
-                                item: item,
-                                isRentalScheme: isRent,
-                                onIncrement: () {
-                                  final ok = state.updateCartQuantity(
-                                    item.unit.id,
-                                    item.quantity + 1,
-                                  );
-                                  if (!ok) {
-                                    showFlashToast(
-                                      context,
-                                      'Stok maksimal tersedia: ${item.unit.stock} unit.',
-                                      isSuccess: false,
-                                    );
-                                  }
-                                },
-                                onDecrement: () {
-                                  if (item.quantity <= 1) {
-                                    state.removeFromCart(item.unit.id);
-                                    showFlashToast(
-                                      context,
-                                      '${item.unit.name} dihapus dari keranjang.',
-                                    );
-                                  } else {
-                                    state.updateCartQuantity(
-                                      item.unit.id,
-                                      item.quantity - 1,
-                                    );
-                                  }
-                                },
-                                onRemove: () {
-                                  state.removeFromCart(item.unit.id);
-                                  showFlashToast(
-                                    context,
-                                    '${item.unit.name} dihapus dari keranjang.',
-                                  );
-                                },
-                              ),
-                            ),
+                        // 3. Pinned Bottom Checkout Dock Pure Putih
+                        if (state.cartItems.isNotEmpty)
+                          _buildBottomCheckoutPanel(
+                            state: state,
+                            isRent: isRent,
+                            estimatedTotal: estimatedTotal,
                           ),
-                          const SizedBox(height: 4),
-
-                          // Banner B2B jika profil akun belum lengkap
-                          if (!state.isProfileComplete) ...[
-                            _buildIncompleteB2bBanner(state),
-                            const SizedBox(height: 12),
-                          ],
-
-                          // Card Skema & Detail Pengajuan B2B Pure Putih
-                          Form(
-                            key: _formKey,
-                            child: _buildB2bFormCard(state, isRent),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Accordion Preview Pesan WhatsApp Admin Pure Putih
-                          _buildWhatsappAccordion(state),
-                          const SizedBox(height: 8),
-                        ],
                       ],
                     ),
                   ),
                 ),
-
-                // 3. Pinned Bottom Checkout Dock Pure Putih
-                if (state.cartItems.isNotEmpty)
-                  _buildBottomCheckoutPanel(
-                    state: state,
-                    isRent: isRent,
-                    estimatedTotal: estimatedTotal,
-                  ),
               ],
             ),
           ),
@@ -448,7 +631,7 @@ class _CartScreenState extends State<CartScreen> {
           const Text(
             'Keranjang Sewa Masih Kosong',
             style: TextStyle(
-              fontSize: 15.5,
+              fontSize: AppFontSize.title,
               fontWeight: FontWeight.bold,
               color: AppColors.textPrimary,
             ),
@@ -458,7 +641,7 @@ class _CartScreenState extends State<CartScreen> {
             'Pilih perangkat Handy Talky, Radio Rig, Repeater, atau Antena dari katalog untuk menyusun pengajuan B2B.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppFontSize.description,
               color: AppColors.textSecondary,
               height: 1.45,
             ),
@@ -467,19 +650,33 @@ class _CartScreenState extends State<CartScreen> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => QuickAddUnitBottomSheet.show(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryBlue,
-                    side: const BorderSide(color: AppColors.primaryBlue),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  child: const Text(
-                    '+ Tambah Cepat',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: TextButton(
+                    onPressed: () => QuickAddUnitBottomSheet.show(context),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryBlue,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      '+ Tambah Cepat',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ),
@@ -515,9 +712,6 @@ class _CartScreenState extends State<CartScreen> {
       decoration: BoxDecoration(
         color: AppColors.amberSoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.amberWarning.withValues(alpha: 0.45),
-        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,7 +729,7 @@ class _CartScreenState extends State<CartScreen> {
                 const Text(
                   'Kelengkapan Profil B2B Dibutuhkan',
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppFontSize.subtitle,
                     fontWeight: FontWeight.w800,
                     color: AppColors.amberDark,
                   ),
@@ -544,7 +738,7 @@ class _CartScreenState extends State<CartScreen> {
                 Text(
                   'Belum lengkap pada Profil Akun: ${state.missingProfileFields.join(", ")}.',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppFontSize.description,
                     color: AppColors.textPrimary,
                   ),
                 ),
@@ -579,7 +773,7 @@ class _CartScreenState extends State<CartScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSize.title,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textPrimary,
                   ),
@@ -589,19 +783,25 @@ class _CartScreenState extends State<CartScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: state.isProfileComplete
-                      ? AppColors.greenSoft
-                      : AppColors.amberSoft,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+                      blurRadius: 5,
+                      offset: const Offset(0, 1.5),
+                    ),
+                  ],
                 ),
                 child: Text(
                   state.isProfileComplete ? 'B2B Verified' : 'Lengkapi Profil',
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: state.isProfileComplete
                         ? AppColors.greenDark
-                        : AppColors.amberDark,
+                        : const Color(0xFFD97706),
                   ),
                 ),
               ),
@@ -692,9 +892,16 @@ class _CartScreenState extends State<CartScreen> {
           Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: AppColors.scaffoldBg,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -710,7 +917,7 @@ class _CartScreenState extends State<CartScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppFontSize.description,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
                     ),
@@ -720,11 +927,19 @@ class _CartScreenState extends State<CartScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 3,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryBlueSoft,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: const Text(
                     'Ditentukan Admin',
@@ -750,7 +965,7 @@ class _CartScreenState extends State<CartScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.subtitle,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
@@ -760,7 +975,7 @@ class _CartScreenState extends State<CartScreen> {
               Text(
                 'Otomatis dari Profil Akun',
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: AppFontSize.description,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
@@ -772,9 +987,16 @@ class _CartScreenState extends State<CartScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.scaffoldBg,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -782,8 +1004,16 @@ class _CartScreenState extends State<CartScreen> {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryBlueSoft,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   child: const Icon(
                     Icons.apartment_rounded,
@@ -801,7 +1031,7 @@ class _CartScreenState extends State<CartScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: AppFontSize.subtitle,
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary,
                         ),
@@ -814,7 +1044,7 @@ class _CartScreenState extends State<CartScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppFontSize.description,
                           color: company.npwp.isNotEmpty
                               ? AppColors.textSecondary
                               : AppColors.amberDark,
@@ -841,47 +1071,67 @@ class _CartScreenState extends State<CartScreen> {
           const Text(
             'Lokasi Site Pemasangan *',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppFontSize.subtitle,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
-          TextFormField(
-            controller: _siteCtrl,
-            onChanged: (_) => setState(() {}),
-            validator: (val) => (val == null || val.trim().isEmpty)
-                ? 'Lokasi site pemasangan wajib diisi'
-                : null,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText: 'Contoh: Site Tambang Morowali & Jakarta',
-              hintStyle: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textMuted,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: TextFormField(
+              controller: _siteCtrl,
+              onChanged: (_) => setState(() {}),
+              validator: (val) => (val == null || val.trim().isEmpty)
+                  ? 'Lokasi site pemasangan wajib diisi'
+                  : null,
+              style: const TextStyle(
+                fontSize: AppFontSize.subtitle,
+                color: AppColors.textPrimary,
               ),
-              suffixIcon: const Icon(
-                Icons.location_on_outlined,
-                size: 19,
-                color: AppColors.textSecondary,
-              ),
-              filled: true,
-              fillColor: AppColors.scaffoldBg,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 11,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.primaryBlue),
+              decoration: InputDecoration(
+                hintText: 'Contoh: Site Tambang Morowali & Jakarta',
+                hintStyle: const TextStyle(
+                  fontSize: AppFontSize.description,
+                  color: AppColors.textMuted,
+                ),
+                suffixIcon: const Icon(
+                  Icons.location_on_outlined,
+                  size: 19,
+                  color: AppColors.textSecondary,
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 11,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: AppColors.primaryBlue,
+                    width: 1.2,
+                  ),
+                ),
               ),
             ),
           ),
@@ -896,7 +1146,7 @@ class _CartScreenState extends State<CartScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.subtitle,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
@@ -905,37 +1155,59 @@ class _CartScreenState extends State<CartScreen> {
               SizedBox(width: 8),
               Text(
                 'Opsional',
-                style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                style: TextStyle(
+                  fontSize: AppFontSize.description,
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          TextFormField(
-            controller: _notesCtrl,
-            onChanged: (_) => setState(() {}),
-            maxLines: 2,
-            style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
-            decoration: InputDecoration(
-              hintText:
-                  'Contoh: Frekuensi UHF 400-470MHz, kebutuhan antenna omni...',
-              hintStyle: const TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textMuted,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: TextFormField(
+              controller: _notesCtrl,
+              onChanged: (_) => setState(() {}),
+              maxLines: 2,
+              style: const TextStyle(
+                fontSize: AppFontSize.subtitle,
+                color: AppColors.textPrimary,
               ),
-              filled: true,
-              fillColor: AppColors.scaffoldBg,
-              contentPadding: const EdgeInsets.all(12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.primaryBlue),
+              decoration: InputDecoration(
+                hintText: 'Contoh: Frekuensi UHF 400-470MHz, kebutuhan antenna omni...',
+                hintStyle: const TextStyle(
+                  fontSize: AppFontSize.description,
+                  color: AppColors.textMuted,
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.all(12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: AppColors.primaryBlue,
+                    width: 1.2,
+                  ),
+                ),
               ),
             ),
           ),
@@ -956,7 +1228,7 @@ class _CartScreenState extends State<CartScreen> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: AppFontSize.subtitle,
             fontWeight: FontWeight.w700,
             color: AppColors.textPrimary,
           ),
@@ -965,14 +1237,22 @@ class _CartScreenState extends State<CartScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: AppColors.scaffoldBg,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               value: value,
               isExpanded: true,
+              dropdownColor: Colors.white,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 18,
@@ -1036,7 +1316,7 @@ class _CartScreenState extends State<CartScreen> {
                     child: Text(
                       'Preview Pesan WhatsApp Admin',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFontSize.subtitle,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
                       ),
@@ -1075,7 +1355,7 @@ class _CartScreenState extends State<CartScreen> {
                     child: Text(
                       preview,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: AppFontSize.description,
                         color: AppColors.textPrimary,
                         height: 1.48,
                       ),
@@ -1111,15 +1391,18 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  /// Panel Checkout Bawah ringkas & pure putih.
+  /// Panel Checkout Bawah ringkas & pure putih (otomatis clear di atas floating bottom nav).
   Widget _buildBottomCheckoutPanel({
     required CatalogCartState state,
     required bool isRent,
     required int estimatedTotal,
   }) {
+    final bottomNavClearance = (MediaQuery.of(context).padding.bottom - 34.0)
+        .clamp(0.0, double.infinity);
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 14 + bottomNavClearance),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(top: BorderSide(color: AppColors.border)),
@@ -1180,7 +1463,7 @@ class _CartScreenState extends State<CartScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppFontSize.description,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
                       ),
@@ -1190,7 +1473,7 @@ class _CartScreenState extends State<CartScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: AppFontSize.title,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primaryBlue,
                         fontFeatures: [FontFeature.tabularFigures()],
@@ -1203,7 +1486,9 @@ class _CartScreenState extends State<CartScreen> {
               SizedBox(
                 height: 44,
                 child: ElevatedButton.icon(
-                  onPressed: () => _handleSubmitRequest(state),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => _handleSubmitRequest(state),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
@@ -1213,11 +1498,20 @@ class _CartScreenState extends State<CartScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  icon: const Icon(Icons.send_rounded, size: 16),
-                  label: const Text(
-                    'Kirim Pengajuan',
-                    style: TextStyle(
-                      fontSize: 13,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded, size: 16),
+                  label: Text(
+                    _isSubmitting ? 'Mengirim...' : 'Kirim Pengajuan',
+                    style: const TextStyle(
+                      fontSize: AppFontSize.subtitle,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -1290,7 +1584,7 @@ class _HorizontalCartItemCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: AppFontSize.subtitle,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
                         height: 1.24,
@@ -1302,7 +1596,7 @@ class _HorizontalCartItemCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: AppFontSize.description,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -1324,7 +1618,7 @@ class _HorizontalCartItemCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 14.5,
+                    fontSize: AppFontSize.subtitle,
                     fontWeight: FontWeight.w800,
                     color: AppColors.navyDark,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -1333,13 +1627,20 @@ class _HorizontalCartItemCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
 
-              // Horizontal Stepper: [ -  qty  + ]
+              // Horizontal Stepper: [ -  qty  + ] (pure white, border tipis, subtle shadow)
               Container(
                 height: 32,
                 decoration: BoxDecoration(
-                  color: AppColors.scaffoldBg,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1393,7 +1694,7 @@ class _HorizontalCartItemCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
 
-              // Tombol Hapus sejajar sama tinggi (32x32)
+              // Tombol Hapus sejajar sama tinggi (32x32, pure white, border tipis, icon merah + shadow)
               InkWell(
                 onTap: onRemove,
                 borderRadius: BorderRadius.circular(10),
@@ -1401,11 +1702,16 @@ class _HorizontalCartItemCard extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: AppColors.redSoft,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppColors.redDanger.withValues(alpha: 0.25),
-                    ),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: const Icon(
                     Icons.delete_outline_rounded,
@@ -1442,12 +1748,21 @@ class _SchemeCard extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primaryBlueSoft : AppColors.scaffoldBg,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: selected ? AppColors.primaryBlue : AppColors.border,
+            color: selected ? AppColors.primaryBlue : const Color(0xFFE2E8F0),
             width: selected ? 1.5 : 1,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? AppColors.primaryBlue.withValues(alpha: 0.14)
+                  : const Color(0xFF0F172A).withValues(alpha: 0.07),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1460,7 +1775,7 @@ class _SchemeCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppFontSize.subtitle,
                       fontWeight: FontWeight.bold,
                       color: selected
                           ? AppColors.primaryBlue
@@ -1483,7 +1798,7 @@ class _SchemeCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: AppFontSize.description,
                 color: selected
                     ? AppColors.primaryBlueDark
                     : AppColors.textSecondary,
