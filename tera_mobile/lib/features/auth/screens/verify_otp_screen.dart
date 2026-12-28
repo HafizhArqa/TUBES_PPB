@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/api/api_models.dart';
 import '../../../core/api/tera_repository.dart';
 import '../../../core/router/app_router.dart';
@@ -18,10 +20,7 @@ import '../widgets/tera_auth_ambient_background.dart';
 
 /// Screen 4 (Modul 1): Verifikasi Kode OTP 8-digit on pure white canvas.
 class VerifyOtpScreen extends StatefulWidget {
-  const VerifyOtpScreen({
-    super.key,
-    required this.args,
-  });
+  const VerifyOtpScreen({super.key, required this.args});
 
   final VerifyOtpArgs args;
 
@@ -31,7 +30,14 @@ class VerifyOtpScreen extends StatefulWidget {
 
 class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
   static const int _initialSeconds = 600; // 10:00
-  static const int _otpLength = 8;
+
+  int get _otpLength {
+    try {
+      return Provider.of<TeraRepository>(context, listen: false).otpLength;
+    } catch (_) {
+      return 8;
+    }
+  }
 
   final GlobalKey<OtpDigitFieldState> _otpFieldKey =
       GlobalKey<OtpDigitFieldState>();
@@ -115,9 +121,12 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     _startCountdown();
 
     if (!mounted) return;
+    final devOtp = repo?.lastDevOtpPreview;
     ToastStore.showInfo(
       context,
-      'Kode OTP baru telah dikirim ulang ke ${widget.args.email}.',
+      devOtp != null && devOtp.isNotEmpty
+          ? 'Kode OTP baru untuk ${widget.args.email}: $devOtp (mode pengembangan).'
+          : 'Kode OTP baru telah dikirim ulang ke ${widget.args.email}.',
     );
   }
 
@@ -173,10 +182,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
             context,
             'Verifikasi OTP berhasil! Akun perusahaan Anda aktif.',
           );
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            AppRoutes.home,
-            (route) => false,
-          );
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
         } else {
           final token = await repo.verifyResetOtp(
             email: widget.args.email,
@@ -223,10 +230,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
         context,
         'Verifikasi OTP berhasil! Akun perusahaan Anda aktif.',
       );
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.home,
-        (route) => false,
-      );
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
     } else {
       ToastStore.showSuccess(
         context,
@@ -255,6 +260,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
         backgroundColor: TeraAuthAmbientBackground.bgColor,
         body: TeraAuthFullBleedLayout(
           showBackButton: true,
+          isNavySheet: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -263,13 +269,13 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                   Container(
                     width: 58,
                     height: 58,
-                    decoration: const BoxDecoration(
-                      color: TeraColors.softBluePill,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
                       Icons.verified_user_rounded,
-                      color: TeraColors.navy,
+                      color: Color(0xFF93C5FD),
                       size: 26,
                     ),
                   ),
@@ -278,19 +284,9 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                     'Verifikasi Kode OTP',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: TeraAuthAmbientBackground.brandNavy,
+                      color: Colors.white,
                       fontSize: TeraFontSize.title,
                       fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Masukkan kode keamanan 8-digit yang telah\ndikirimkan ke email perusahaan:',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: TeraColors.textMuted,
-                      fontSize: TeraFontSize.description,
-                      height: 1.45,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -300,7 +296,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: TeraColors.inputFill,
+                      color: Colors.white.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -308,7 +304,7 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: TeraColors.primaryBlue,
+                        color: Color(0xFF93C5FD),
                         fontSize: TeraFontSize.description,
                         fontWeight: FontWeight.w700,
                       ),
@@ -330,8 +326,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: isExpired
-                          ? TeraColors.danger.withValues(alpha: 0.10)
-                          : TeraColors.inputFill,
+                          ? const Color(0xFFFCA5A5).withValues(alpha: 0.16)
+                          : Colors.white.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -341,8 +337,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                           Icons.access_time_rounded,
                           size: 16,
                           color: isExpired
-                              ? TeraColors.danger
-                              : TeraColors.primaryBlue,
+                              ? const Color(0xFFFCA5A5)
+                              : const Color(0xFF93C5FD),
                         ),
                         const SizedBox(width: 7),
                         Flexible(
@@ -353,8 +349,8 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: isExpired
-                                  ? TeraColors.danger
-                                  : TeraColors.textSecondary,
+                                  ? const Color(0xFFFCA5A5)
+                                  : Colors.white.withValues(alpha: 0.88),
                               fontSize: TeraFontSize.description,
                               fontWeight: FontWeight.w600,
                               fontFeatures: const [
@@ -374,11 +370,11 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                     onPressed: _submitVerify,
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Tidak menerima kode OTP?',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: TeraColors.textMuted,
+                      color: Colors.white.withValues(alpha: 0.72),
                       fontSize: TeraFontSize.description,
                     ),
                   ),
@@ -390,18 +386,19 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: _isResending
-                            ? TeraColors.textMuted
-                            : TeraColors.primaryBlue,
+                            ? Colors.white.withValues(alpha: 0.5)
+                            : const Color(0xFF93C5FD),
                         fontSize: TeraFontSize.description,
                         fontWeight: FontWeight.w700,
                         decoration: _isResending
                             ? TextDecoration.none
                             : TextDecoration.underline,
-                        decorationColor: TeraColors.primaryBlue,
+                        decorationColor: const Color(0xFF93C5FD),
                       ),
                     ),
                   ),
-                  if (widget.args.mode == OtpMode.register) ...[
+                  if (widget.args.mode == OtpMode.register &&
+                      _otpLength > 6) ...[
                     const SizedBox(height: 14),
                     TextButton.icon(
                       onPressed: () {
@@ -413,13 +410,13 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                       icon: const Icon(
                         Icons.mark_email_read_outlined,
                         size: 16,
-                        color: TeraColors.primaryBlue,
+                        color: Color(0xFF93C5FD),
                       ),
                       label: const Text(
                         'Sudah klik link konfirmasi di email? Masuk',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: TeraColors.primaryBlue,
+                          color: Color(0xFF93C5FD),
                           fontSize: TeraFontSize.description,
                           fontWeight: FontWeight.w600,
                         ),
@@ -430,42 +427,32 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: Column(
-                  children: [
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: TeraColors.divider,
-                    ),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: GestureDetector(
-                        onTap: () => Navigator.of(context).maybePop(),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.edit_outlined,
-                              size: 17,
-                              color: TeraColors.textSecondary,
-                            ),
-                            SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'Ubah Email Perusahaan',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: TeraColors.textSecondary,
-                                  fontSize: TeraFontSize.description,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.edit_outlined,
+                          size: 17,
+                          color: Colors.white.withValues(alpha: 0.82),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Ubah Email Perusahaan',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.82),
+                              fontSize: TeraFontSize.description,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

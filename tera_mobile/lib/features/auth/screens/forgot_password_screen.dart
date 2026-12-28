@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/api/api_models.dart';
 import '../../../core/api/tera_repository.dart';
 import '../../../core/router/app_router.dart';
@@ -49,16 +50,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         await repo.requestPasswordReset(identifier: rawInput);
         if (!mounted) return;
         setState(() => _isLoading = false);
+        final devOtp = repo.lastDevOtpPreview;
         ToastStore.showInfo(
           context,
-          'Tautan & kode verifikasi atur ulang dikirim ke $rawInput.',
+          devOtp != null && devOtp.isNotEmpty
+              ? 'Kode OTP pemulihan untuk $rawInput: $devOtp (mode pengembangan).'
+              : 'Tautan & kode verifikasi atur ulang dikirim ke $rawInput.',
         );
         Navigator.of(context).pushNamed(
           AppRoutes.verifyOtp,
-          arguments: VerifyOtpArgs(
-            mode: OtpMode.reset,
-            email: rawInput,
-          ),
+          arguments: VerifyOtpArgs(mode: OtpMode.reset, email: rawInput),
         );
       } on ApiException catch (e) {
         if (!mounted) return;
@@ -90,10 +91,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     Navigator.of(context).pushNamed(
       AppRoutes.verifyOtp,
-      arguments: VerifyOtpArgs(
-        mode: OtpMode.reset,
-        email: resolvedEmail,
-      ),
+      arguments: VerifyOtpArgs(mode: OtpMode.reset, email: resolvedEmail),
     );
   }
 
@@ -105,8 +103,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: TeraAuthAmbientBackground.bgColor,
         body: TeraAuthFullBleedLayout(
           showBackButton: true,
+          isNavySheet: true,
           title: 'Lupa Kata Sandi?',
-          subtitle: 'Atur ulang kata sandi akun Anda.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -119,8 +117,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: TeraColors.inputFill,
+                        color: Colors.white.withValues(alpha: 0.09),
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.16),
+                        ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,22 +129,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           Container(
                             width: 40,
                             height: 40,
-                            decoration: const BoxDecoration(
-                              color: TeraColors.softBluePill,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.lock_reset_rounded,
-                              color: TeraColors.navy,
+                              color: Color(0xFF93C5FD),
                               size: 20,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Masukkan email PIC atau username terdaftar. Kami akan mengirimkan tautan verifikasi dan panduan atur ulang sandi akun perusahaan Anda.',
                               style: TextStyle(
-                                color: TeraColors.textSecondary,
+                                color: Colors.white.withValues(alpha: 0.88),
                                 fontSize: TeraFontSize.description,
                                 height: 1.45,
                               ),
@@ -158,6 +159,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       hintText: 'pic@karyanusantara.co.id',
                       controller: _emailController,
                       prefixIcon: Icons.mail_outline_rounded,
+                      darkSurface: true,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submitForgotPassword(),
@@ -179,48 +181,38 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Column(
-                  children: [
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: TeraColors.divider,
-                    ),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).pushNamedAndRemoveUntil(
-                            AppRoutes.login,
-                            (route) => false,
-                          );
-                        },
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.arrow_back_rounded,
-                              size: 17,
-                              color: TeraColors.primaryBlue,
-                            ),
-                            SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'Kembali ke Halaman Masuk',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: TeraColors.primaryBlue,
-                                  fontSize: TeraFontSize.description,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
+                padding: const EdgeInsets.only(top: 18),
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        AppRoutes.login,
+                        (route) => false,
+                      );
+                    },
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.arrow_back_rounded,
+                          size: 17,
+                          color: Color(0xFF93C5FD),
                         ),
-                      ),
+                        SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Kembali ke Halaman Masuk',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF93C5FD),
+                              fontSize: TeraFontSize.description,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],

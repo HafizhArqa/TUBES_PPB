@@ -153,9 +153,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }
 
         setState(() => _isLoading = false);
+        final devOtp = repo.lastDevOtpPreview;
         ToastStore.showInfo(
           context,
-          'Kode verifikasi telah dikirim ke ${_emailController.text.trim()}.',
+          devOtp != null && devOtp.isNotEmpty
+              ? 'Kode OTP untuk ${_emailController.text.trim()}: $devOtp (mode pengembangan).'
+              : 'Kode OTP 6-digit telah dikirim ke ${_emailController.text.trim()}. Cek kotak masuk atau Spam Gmail Anda.',
         );
         Navigator.of(context).pushNamed(
           AppRoutes.verifyOtp,
@@ -210,285 +213,283 @@ class _RegisterScreenState extends State<RegisterScreen> {
         backgroundColor: TeraAuthAmbientBackground.bgColor,
         body: TeraAuthFullBleedLayout(
           showBackButton: true,
+          isNavySheet: true,
           title: 'Daftar Akun',
-          subtitle: 'Buat akun mitra resmi TERA',
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                                  AuthTextField(
-                                    label: 'Nama Lengkap PIC',
-                                    hintText:
-                                        'Nama penanggung jawab operasional',
-                                    controller: _picNameController,
-                                    prefixIcon: Icons.person_outline_rounded,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.trim().isEmpty) {
-                                        return 'Nama lengkap PIC wajib diisi';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  AuthTextField(
-                                    label: 'Nama Perusahaan (PT / CV)',
-                                    hintText: 'PT Karya Nusantara Mandiri',
-                                    controller: _companyNameController,
-                                    prefixIcon: Icons.business_outlined,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.trim().isEmpty) {
-                                        return 'Nama perusahaan wajib diisi';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  AuthTextField(
-                                    label: 'Email Korporasi',
-                                    hintText: 'nama@perusahaan.co.id',
-                                    controller: _emailController,
-                                    prefixIcon: Icons.alternate_email_rounded,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (value) {
-                                      final text = value?.trim() ?? '';
-                                      if (text.isEmpty) {
-                                        return 'Email korporasi wajib diisi';
-                                      }
-                                      final emailRegex = RegExp(
-                                        r'^[\w\.\-+]+@[\w\-]+\.[\w\.\-]+$',
-                                      );
-                                      if (!emailRegex.hasMatch(text)) {
-                                        return 'Format email korporasi tidak valid';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  RichText(
-                                    text: const TextSpan(
-                                      text: 'Nomor WhatsApp PIC',
-                                      style: TextStyle(
-                                        color: TeraColors.textPrimary,
-                                        fontSize: TeraFontSize.subtitle,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                      children: [
-                                        TextSpan(
-                                          text: ' *',
-                                          style: TextStyle(
-                                            color: TeraColors.danger,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        width: 58,
-                                        height: 52,
-                                        decoration: BoxDecoration(
-                                          color: TeraColors.softBluePill,
-                                          borderRadius: BorderRadius.circular(
-                                            TeraRadius.input,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: const Text(
-                                          '+62',
-                                          style: TextStyle(
-                                            color: TeraColors.navy,
-                                            fontSize: TeraFontSize.subtitle,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: AuthTextField(
-                                          label: '',
-                                          isRequired: false,
-                                          hintText: '812-3456-7890',
-                                          controller: _whatsappController,
-                                          suffixIcon: Icons.smartphone_rounded,
-                                          keyboardType: TextInputType.phone,
-                                          textInputAction: TextInputAction.next,
-                                          inputFormatters: [
-                                            FilteringTextInputFormatter.allow(
-                                              RegExp(r'[0-9\- ]'),
-                                            ),
-                                          ],
-                                          validator: (value) {
-                                            final digits = (value ?? '')
-                                                .replaceAll(RegExp(r'\D'), '');
-                                            if (digits.isEmpty) {
-                                              return 'Nomor WhatsApp PIC wajib diisi';
-                                            }
-                                            if (digits.length < 9 ||
-                                                digits.length > 14) {
-                                              return 'Masukkan nomor WhatsApp yang valid';
-                                            }
-                                            return null;
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  AuthTextField(
-                                    label: 'Kata Sandi',
-                                    hintText:
-                                        'Buat kata sandi minimal 8 karakter',
-                                    helperRightText: 'Minimal 8 karakter',
-                                    controller: _passwordController,
-                                    prefixIcon: Icons.lock_outline_rounded,
-                                    isPassword: true,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (value) {
-                                      if (value == null || value.isEmpty) {
-                                        return 'Kata sandi wajib diisi';
-                                      }
-                                      if (value.length < 8) {
-                                        return 'Kata sandi minimal 8 karakter';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 16),
-                                  AuthTextField(
-                                    label: 'Konfirmasi Kata Sandi',
-                                    hintText: 'Ulangi kata sandi di atas',
-                                    controller: _confirmPasswordController,
-                                    prefixIcon: Icons.lock_reset_rounded,
-                                    isPassword: true,
-                                    textInputAction: TextInputAction.done,
-                                    onFieldSubmitted: (_) => _submitRegister(),
-                                    validator: (value) {
-                                      if (value == null || value.isEmpty) {
-                                        return 'Konfirmasi kata sandi wajib diisi';
-                                      }
-                                      if (value != _passwordController.text) {
-                                        return 'Konfirmasi kata sandi tidak cocok';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 18),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: Checkbox(
-                                          value: _acceptedTerms,
-                                          onChanged: (checked) {
-                                            setState(() {
-                                              _acceptedTerms = checked ?? false;
-                                            });
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: RichText(
-                                          text: TextSpan(
-                                            style: const TextStyle(
-                                              color: TeraColors.textSecondary,
-                                              fontSize: TeraFontSize.description,
-                                              height: 1.45,
-                                            ),
-                                            children: [
-                                              const TextSpan(
-                                                text: 'Saya menyetujui ',
-                                              ),
-                                              TextSpan(
-                                                text: 'Ketentuan Layanan',
-                                                recognizer: _termsRecognizer,
-                                                style: const TextStyle(
-                                                  color: TeraColors.primaryBlue,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              const TextSpan(text: ' & '),
-                                              TextSpan(
-                                                text: 'Kebijakan Privasi',
-                                                recognizer: _privacyRecognizer,
-                                                style: const TextStyle(
-                                                  color: TeraColors.primaryBlue,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              const TextSpan(text: ' TERA.'),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 22),
-                                  AuthPrimaryButton(
-                                    label: 'Daftar Sekarang',
-                                    isLoading: _isLoading,
-                                    onPressed: _submitRegister,
-                                  ),
-                                  const SizedBox(height: 22),
-                                  const Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: TeraColors.divider,
-                                  ),
-                                  const SizedBox(height: 18),
-                                  Center(
-                                    child: Wrap(
-                                      alignment: WrapAlignment.center,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      spacing: 5,
-                                      runSpacing: 4,
-                                      children: [
-                                        const Text(
-                                          'Sudah memiliki akun?',
-                                          style: TextStyle(
-                                            color: TeraColors.textMuted,
-                                            fontSize: TeraFontSize.description,
-                                          ),
-                                        ),
-                                        GestureDetector(
-                                          onTap: () {
-                                            Navigator.of(context)
-                                                .pushReplacementNamed(
-                                                  AppRoutes.login,
-                                                );
-                                          },
-                                          child: const Text(
-                                            'Masuk ke Portal',
-                                            style: TextStyle(
-                                              color: TeraColors.primaryBlue,
-                                              fontSize: TeraFontSize.description,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                AuthTextField(
+                  label: 'Nama Lengkap PIC',
+                  hintText: 'Nama penanggung jawab operasional',
+                  controller: _picNameController,
+                  prefixIcon: Icons.person_outline_rounded,
+                  darkSurface: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama lengkap PIC wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                AuthTextField(
+                  label: 'Nama Perusahaan (PT / CV)',
+                  hintText: 'PT Karya Nusantara Mandiri',
+                  controller: _companyNameController,
+                  prefixIcon: Icons.business_outlined,
+                  darkSurface: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Nama perusahaan wajib diisi';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                AuthTextField(
+                  label: 'Email Korporasi',
+                  hintText: 'nama@perusahaan.co.id',
+                  controller: _emailController,
+                  prefixIcon: Icons.alternate_email_rounded,
+                  darkSurface: true,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) {
+                      return 'Email korporasi wajib diisi';
+                    }
+                    final emailRegex = RegExp(
+                      r'^[\w\.\-+]+@[\w\-]+\.[\w\.\-]+$',
+                    );
+                    if (!emailRegex.hasMatch(text)) {
+                      return 'Format email korporasi tidak valid';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                RichText(
+                  text: const TextSpan(
+                    text: 'Nomor WhatsApp PIC',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: TeraFontSize.subtitle,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: ' *',
+                        style: TextStyle(
+                          color: Color(0xFFFCA5A5),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(TeraRadius.input),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        '+62',
+                        style: TextStyle(
+                          color: TeraColors.navy,
+                          fontSize: TeraFontSize.subtitle,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AuthTextField(
+                        label: '',
+                        isRequired: false,
+                        darkSurface: true,
+                        hintText: '812-3456-7890',
+                        controller: _whatsappController,
+                        suffixIcon: Icons.smartphone_rounded,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[0-9\- ]'),
+                          ),
+                        ],
+                        validator: (value) {
+                          final digits = (value ?? '').replaceAll(
+                            RegExp(r'\D'),
+                            '',
+                          );
+                          if (digits.isEmpty) {
+                            return 'Nomor WhatsApp PIC wajib diisi';
+                          }
+                          if (digits.length < 9 || digits.length > 14) {
+                            return 'Masukkan nomor WhatsApp yang valid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                AuthTextField(
+                  label: 'Kata Sandi',
+                  hintText: 'Buat kata sandi minimal 8 karakter',
+                  helperRightText: 'Minimal 8 karakter',
+                  controller: _passwordController,
+                  prefixIcon: Icons.lock_outline_rounded,
+                  isPassword: true,
+                  darkSurface: true,
+                  textInputAction: TextInputAction.next,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Kata sandi wajib diisi';
+                    }
+                    if (value.length < 8) {
+                      return 'Kata sandi minimal 8 karakter';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                AuthTextField(
+                  label: 'Konfirmasi Kata Sandi',
+                  hintText: 'Ulangi kata sandi di atas',
+                  controller: _confirmPasswordController,
+                  prefixIcon: Icons.lock_reset_rounded,
+                  isPassword: true,
+                  darkSurface: true,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submitRegister(),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Konfirmasi kata sandi wajib diisi';
+                    }
+                    if (value != _passwordController.text) {
+                      return 'Konfirmasi kata sandi tidak cocok';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Checkbox(
+                        value: _acceptedTerms,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          width: 1.5,
+                        ),
+                        fillColor: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return TeraColors.actionBlue;
+                          }
+                          return Colors.white.withValues(alpha: 0.12);
+                        }),
+                        onChanged: (checked) {
+                          setState(() {
+                            _acceptedTerms = checked ?? false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.84),
+                            fontSize: TeraFontSize.description,
+                            height: 1.45,
+                          ),
+                          children: [
+                            const TextSpan(text: 'Saya menyetujui '),
+                            TextSpan(
+                              text: 'Ketentuan Layanan',
+                              recognizer: _termsRecognizer,
+                              style: const TextStyle(
+                                color: Color(0xFF93C5FD),
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+                            const TextSpan(text: ' & '),
+                            TextSpan(
+                              text: 'Kebijakan Privasi',
+                              recognizer: _privacyRecognizer,
+                              style: const TextStyle(
+                                color: Color(0xFF93C5FD),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const TextSpan(text: ' TERA.'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                AuthPrimaryButton(
+                  label: 'Daftar Sekarang',
+                  isLoading: _isLoading,
+                  onPressed: _submitRegister,
+                ),
+                const SizedBox(height: 18),
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 5,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        'Sudah memiliki akun?',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: TeraFontSize.description,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context)
+                              .pushReplacementNamed(AppRoutes.login);
+                        },
+                        child: const Text(
+                          'Masuk ke Portal',
+                          style: TextStyle(
+                            color: Color(0xFF93C5FD),
+                            fontSize: TeraFontSize.description,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                      );
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -592,7 +592,7 @@ class TeraAuthFullBleedLayout extends StatelessWidget {
     super.key,
     required this.child,
     this.showBackButton = false,
-    this.isNavySheet = false,
+    this.isNavySheet = true,
     this.title,
     this.subtitle,
   });
@@ -618,9 +618,6 @@ class TeraAuthFullBleedLayout extends StatelessWidget {
     final subtitleColor = isNavySheet
         ? Colors.white.withValues(alpha: 0.78)
         : const Color(0xFF64748B);
-    final dividerColor = isNavySheet
-        ? Colors.white.withValues(alpha: 0.16)
-        : const Color(0xFFE2E8F0);
     final copyrightColor = isNavySheet
         ? Colors.white.withValues(alpha: 0.60)
         : const Color(0xFF94A3B8);
@@ -751,16 +748,7 @@ class TeraAuthFullBleedLayout extends StatelessWidget {
                                         ),
                                       ),
                                     ],
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 16,
-                                      ),
-                                      child: Divider(
-                                        height: 1,
-                                        thickness: 1,
-                                        color: dividerColor,
-                                      ),
-                                    ),
+                                    const SizedBox(height: 18),
                                   ],
                                   child,
                                 ],

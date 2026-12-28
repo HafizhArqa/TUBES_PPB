@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/api/api_models.dart';
 import '../../../core/api/tera_repository.dart';
 import '../../../core/router/app_router.dart';
@@ -13,10 +14,7 @@ import '../widgets/tera_auth_ambient_background.dart';
 
 /// Screen 4b (Modul 1): Atur Sandi Baru harmonized with the blue-header + white-sheet theme.
 class ResetPasswordScreen extends StatefulWidget {
-  const ResetPasswordScreen({
-    super.key,
-    required this.args,
-  });
+  const ResetPasswordScreen({super.key, required this.args});
 
   final ResetPasswordArgs args;
 
@@ -70,10 +68,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           context,
           'Kata sandi baru berhasil disimpan. Silakan masuk kembali.',
         );
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.login,
-          (route) => false,
-        );
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
       } on ApiException catch (e) {
         if (!mounted) return;
         setState(() => _isLoading = false);
@@ -94,10 +90,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       context,
       'Kata sandi baru berhasil disimpan. Silakan masuk kembali.',
     );
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.login,
-      (route) => false,
-    );
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
   }
 
   @override
@@ -108,8 +102,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         backgroundColor: TeraAuthAmbientBackground.bgColor,
         body: TeraAuthFullBleedLayout(
           showBackButton: true,
+          isNavySheet: true,
           title: 'Atur Sandi Baru',
-          subtitle: 'Buat kata sandi baru untuk akun Anda.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -122,8 +116,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: TeraColors.inputFill,
+                        color: Colors.white.withValues(alpha: 0.09),
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.16),
+                        ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,13 +128,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           Container(
                             width: 40,
                             height: 40,
-                            decoration: const BoxDecoration(
-                              color: TeraColors.softBluePill,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.vpn_key_rounded,
-                              color: TeraColors.navy,
+                              color: Color(0xFF93C5FD),
                               size: 20,
                             ),
                           ),
@@ -145,8 +142,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           Expanded(
                             child: Text(
                               'Atur kata sandi baru yang kuat untuk akun ${widget.args.email}.',
-                              style: const TextStyle(
-                                color: TeraColors.textSecondary,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.88),
                                 fontSize: TeraFontSize.description,
                                 height: 1.45,
                               ),
@@ -163,6 +160,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       controller: _passwordController,
                       prefixIcon: Icons.lock_outline_rounded,
                       isPassword: true,
+                      darkSurface: true,
                       textInputAction: TextInputAction.next,
                       onChanged: (value) {
                         setState(() => _passwordValue = value);
@@ -184,6 +182,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       controller: _confirmController,
                       prefixIcon: Icons.lock_reset_rounded,
                       isPassword: true,
+                      darkSurface: true,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submitResetPassword(),
                       validator: (value) {
@@ -217,48 +216,38 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Column(
-                  children: [
-                    const Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: TeraColors.divider,
-                    ),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.of(context).pushNamedAndRemoveUntil(
-                            AppRoutes.login,
-                            (route) => false,
-                          );
-                        },
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.arrow_back_rounded,
-                              size: 17,
-                              color: TeraColors.primaryBlue,
-                            ),
-                            SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                'Kembali ke Halaman Masuk',
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: TeraColors.primaryBlue,
-                                  fontSize: TeraFontSize.description,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
+                padding: const EdgeInsets.only(top: 18),
+                child: Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        AppRoutes.login,
+                        (route) => false,
+                      );
+                    },
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.arrow_back_rounded,
+                          size: 17,
+                          color: Color(0xFF93C5FD),
                         ),
-                      ),
+                        SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Kembali ke Halaman Masuk',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF93C5FD),
+                              fontSize: TeraFontSize.description,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -270,17 +259,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 }
 
 class _PasswordRuleRow extends StatelessWidget {
-  const _PasswordRuleRow({
-    required this.met,
-    required this.label,
-  });
+  const _PasswordRuleRow({required this.met, required this.label});
 
   final bool met;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    final color = met ? TeraColors.success : TeraColors.textMuted;
+    final color = met
+        ? const Color(0xFF4ADE80)
+        : Colors.white.withValues(alpha: 0.68);
     return Row(
       children: [
         Icon(

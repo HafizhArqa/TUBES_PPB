@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/api/api_models.dart';
 import '../../../core/api/tera_repository.dart';
 import '../../../core/router/app_router.dart';
@@ -17,10 +18,7 @@ import '../widgets/tera_auth_ambient_background.dart';
 
 /// Screen 5 (Modul 1): Masuk Akun (Cobalt blue hero header + white rounded sheet).
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-    this.args = const LoginArgs(),
-  });
+  const LoginScreen({super.key, this.args = const LoginArgs()});
 
   final LoginArgs args;
 
@@ -90,10 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
           context,
           'Selamat datang, ${session.user.nama}!',
         );
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.home,
-          (route) => false,
-        );
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
       } on ApiException catch (e) {
         if (!mounted) return;
         setState(() => _isLoading = false);
@@ -103,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() => _isLoading = false);
         ToastStore.showError(
           context,
-          'Gagal terhubung ke server Supabase. Periksa koneksi internet Anda.',
+          'Gagal terhubung ke server Backend TERA. Pastikan server aktif dan periksa koneksi Anda.',
         );
       }
       return;
@@ -118,14 +114,9 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     setState(() => _isLoading = false);
 
-    ToastStore.showSuccess(
-      context,
-      'Berhasil masuk ke Portal Klien TERA.',
-    );
-    Navigator.of(context).pushNamedAndRemoveUntil(
-      AppRoutes.home,
-      (route) => false,
-    );
+    ToastStore.showSuccess(context, 'Berhasil masuk ke Portal Klien TERA.');
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
   }
 
   @override
@@ -138,7 +129,6 @@ class _LoginScreenState extends State<LoginScreen> {
           showBackButton: false,
           isNavySheet: true,
           title: 'Masuk Akun',
-          subtitle: 'Kelola penyewaan perangkat perusahaan Anda',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -243,9 +233,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 8),
                         GestureDetector(
                           onTap: () {
-                            Navigator.of(context).pushNamed(
-                              AppRoutes.forgotPassword,
-                            );
+                            Navigator.of(context)
+                                .pushNamed(AppRoutes.forgotPassword);
                           },
                           child: const Text(
                             'Lupa Kata Sandi?',
@@ -269,44 +258,32 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Column(
+                padding: const EdgeInsets.only(top: 18),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 2,
                   children: [
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: Colors.white.withValues(alpha: 0.16),
+                    Text(
+                      'Belum memiliki akun rekanan resmi?',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        fontSize: TeraFontSize.description,
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      runSpacing: 2,
-                      children: [
-                        Text(
-                          'Belum memiliki akun rekanan resmi?',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.72),
-                            fontSize: TeraFontSize.description,
-                          ),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).pushNamed(AppRoutes.register);
+                      },
+                      child: const Text(
+                        'Daftar Akun Baru',
+                        style: TextStyle(
+                          color: Color(0xFF93C5FD),
+                          fontSize: TeraFontSize.description,
+                          fontWeight: FontWeight.w700,
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).pushNamed(
-                              AppRoutes.register,
-                            );
-                          },
-                          child: const Text(
-                            'Daftar Akun Baru',
-                            style: TextStyle(
-                              color: Color(0xFF93C5FD),
-                              fontSize: TeraFontSize.description,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
