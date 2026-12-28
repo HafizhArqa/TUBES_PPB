@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/api/api_models.dart';
+import '../core/api/tera_repository.dart';
+import '../core/state/tera_sync_service.dart';
 import '../models/app_state.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/tera_brand_header.dart';
 
 class EditPicScreen extends StatefulWidget {
   const EditPicScreen({super.key});
@@ -16,6 +22,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
   late final TextEditingController _usernameCtrl;
   late final TextEditingController _emailCtrl;
   late final TextEditingController _whatsappCtrl;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -36,9 +43,47 @@ class _EditPicScreenState extends State<EditPicScreen> {
     super.dispose();
   }
 
-  // Validasi form lalu simpan perubahan data PIC ke AppState
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  // Validasi form lalu simpan perubahan data PIC ke Supabase & AppState
+  Future<void> _save() async {
+    if (_isSaving || !_formKey.currentState!.validate()) return;
+
+    TeraRepository? repo;
+    try {
+      repo = Provider.of<TeraRepository>(context, listen: false);
+    } catch (_) {
+      repo = null;
+    }
+
+    if (repo != null && repo.isLiveBackend) {
+      setState(() => _isSaving = true);
+      try {
+        await repo.updatePicProfile(
+          nama: _nameCtrl.text.trim(),
+          username: _usernameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          telepon: _whatsappCtrl.text.trim(),
+        );
+        if (!mounted) return;
+        await TeraSyncService.refreshActiveCompany(context);
+        if (!mounted) return;
+        Navigator.pop(context);
+        showFlashToast(context, 'Informasi Akun & PIC berhasil disimpan.');
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(context, e.message, isSuccess: false);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        showFlashToast(
+          context,
+          'Gagal menyimpan perubahan profil PIC.',
+          isSuccess: false,
+        );
+      }
+      return;
+    }
+
     AppState.instance.updatePicInfo(
       name: _nameCtrl.text.trim(),
       newUsername: _usernameCtrl.text.trim(),
@@ -51,39 +96,38 @@ class _EditPicScreenState extends State<EditPicScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: AppColors.scaffoldBg,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        title: const Text(
-          'Informasi Akun & PIC',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: AppColors.cardShadow,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: TeraBrandHeader.headerColor,
+        body: Column(
+          children: [
+            const TeraSubPageHeader(
+              title: 'Informasi Akun & PIC',
+              subtitle: 'Data penanggung jawab perusahaan',
             ),
+            Expanded(
+              child: TeraCurvedContentSheet(
+                backgroundColor: AppColors.scaffoldBg,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  child: Form(
+                    key: _formKey,
+                    child: Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: AppColors.cardShadow,
+                      ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Data Penanggung Jawab (PIC)',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSize.title,
                     fontWeight: FontWeight.bold,
                     color: AppColors.textPrimary,
                   ),
@@ -92,7 +136,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 const Text(
                   'Informasi ini digunakan untuk koordinasi kontrak, penawaran, dan layanan teknis.',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: AppFontSize.description,
                     color: AppColors.textSecondary,
                     height: 1.4,
                   ),
@@ -167,13 +211,14 @@ class _EditPicScreenState extends State<EditPicScreen> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.greenSoft,
-                      borderRadius: BorderRadius.circular(6),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: const Text(
                       'Aktif',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.bold,
                         color: AppColors.greenDark,
                       ),
@@ -187,7 +232,11 @@ class _EditPicScreenState extends State<EditPicScreen> {
             ),
           ),
         ),
-      ),
+                ),
+              ),
+            ),
+          ],
+        ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         decoration: const BoxDecoration(
@@ -199,7 +248,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
           child: SizedBox(
             height: 48,
             child: ElevatedButton(
-              onPressed: _save,
+              onPressed: _isSaving ? null : _save,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryBlue,
                 foregroundColor: Colors.white,
@@ -208,13 +257,26 @@ class _EditPicScreenState extends State<EditPicScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Simpan Informasi PIC',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-              ),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Simpan Informasi PIC',
+                      style: TextStyle(
+                        fontSize: AppFontSize.subtitle,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -231,7 +293,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppFontSize.subtitle,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
@@ -245,7 +307,7 @@ class _EditPicScreenState extends State<EditPicScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFontSize.description,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -265,37 +327,58 @@ class _EditPicScreenState extends State<EditPicScreen> {
     Widget? suffixWidget,
     String? Function(String?)? validator,
   }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      validator: validator,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: AppColors.textPrimary,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13.5),
-        prefixIcon: Icon(prefixIcon, size: 20, color: AppColors.textSecondary),
-        suffixIcon: suffixIcon,
-        suffix: suffixWidget,
-        filled: true,
-        fillColor: AppColors.scaffoldBg,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        validator: validator,
+        style: const TextStyle(
+          fontSize: AppFontSize.subtitle,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textPrimary,
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: AppColors.primaryBlue, width: 1.5),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: AppFontSize.description,
+          ),
+          prefixIcon: Icon(
+            prefixIcon,
+            size: 20,
+            color: AppColors.textSecondary,
+          ),
+          suffixIcon: suffixIcon,
+          suffix: suffixWidget,
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide:
+                const BorderSide(color: AppColors.primaryBlue, width: 1.4),
+          ),
         ),
       ),
     );

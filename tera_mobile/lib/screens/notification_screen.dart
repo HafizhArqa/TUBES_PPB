@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../core/api/tera_repository.dart';
+import '../core/state/badge_store.dart';
+import '../core/state/company_store.dart';
 import '../models/app_state.dart';
 import '../widgets/app_dialogs.dart';
 import 'help_center_screen.dart';
@@ -51,8 +55,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
             actions: [
               if (unreadCount > 0)
                 TextButton(
-                  onPressed: () {
+                  onPressed: () async {
                     state.markAllNotificationsAsRead();
+                    try {
+                      final repo =
+                          Provider.of<TeraRepository>(context, listen: false);
+                      final companyId = context
+                          .read<CompanyStore>()
+                          .activePelanggan
+                          ?.idPelanggan;
+                      if (repo.isLiveBackend && companyId != null) {
+                        await repo.markAllNotificationsRead(companyId);
+                        if (context.mounted) {
+                          context.read<BadgeStore>().markAllNotifRead();
+                        }
+                      }
+                    } catch (_) {}
+                    if (!context.mounted) return;
                     showFlashToast(
                       context,
                       'Semua notifikasi ditandai sudah dibaca.',
@@ -276,6 +295,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
     void openDetail() {
       AppState.instance.markNotificationAsRead(item.id);
+      final remoteId = AppState.instance.notificationRemoteIds[item.id];
+      if (remoteId != null) {
+        try {
+          final repo = Provider.of<TeraRepository>(context, listen: false);
+          if (repo.isLiveBackend) {
+            repo.markNotificationRead(remoteId);
+            context.read<BadgeStore>().decrementUnreadNotif();
+          }
+        } catch (_) {}
+      }
       Navigator.push(
         context,
         MaterialPageRoute(
