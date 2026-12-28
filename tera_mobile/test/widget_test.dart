@@ -30,9 +30,7 @@ void main() {
       MaterialApp(
         theme: TeraTheme.lightTheme,
         onGenerateRoute: AppRouter.onGenerateRoute,
-        home: const SplashScreen(
-          splashDuration: Duration(milliseconds: 300),
-        ),
+        home: const SplashScreen(splashDuration: Duration(milliseconds: 300)),
       ),
     );
 
@@ -50,46 +48,43 @@ void main() {
     expect(find.text('Masuk Sekarang'), findsOneWidget);
   });
 
-  testWidgets('Login validates empty fields and navigates to Register & Forgot', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const TeraApp(initialRoute: AppRoutes.login),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'Login validates empty fields and navigates to Register & Forgot',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const TeraApp(initialRoute: AppRoutes.login));
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Masuk Sekarang'));
-    await tester.tap(find.text('Masuk Sekarang'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Masuk Sekarang'));
+      await tester.tap(find.text('Masuk Sekarang'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Email perusahaan wajib diisi'), findsOneWidget);
-    expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+      expect(find.text('Email perusahaan wajib diisi'), findsOneWidget);
+      expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Lupa Kata Sandi?'));
-    await tester.tap(find.text('Lupa Kata Sandi?'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Lupa Kata Sandi?'));
+      await tester.tap(find.text('Lupa Kata Sandi?'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Lupa Kata Sandi?'), findsOneWidget);
-    expect(find.text('Atur ulang kata sandi akun Anda.'), findsOneWidget);
+      expect(find.text('Lupa Kata Sandi?'), findsOneWidget);
+      expect(find.text('Kirim Tautan Atur Ulang'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Kembali ke Halaman Masuk'));
-    await tester.tap(find.text('Kembali ke Halaman Masuk'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Kembali ke Halaman Masuk'));
+      await tester.tap(find.text('Kembali ke Halaman Masuk'));
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Daftar Akun Baru'));
-    await tester.tap(find.text('Daftar Akun Baru'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Daftar Akun Baru'));
+      await tester.tap(find.text('Daftar Akun Baru'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Daftar Akun'), findsOneWidget);
-    expect(find.text('Buat akun mitra resmi TERA'), findsOneWidget);
-  });
+      expect(find.text('Daftar Akun'), findsOneWidget);
+      expect(find.text('Daftar Sekarang'), findsOneWidget);
+    },
+  );
 
   testWidgets('Register -> Verify OTP -> Unified Home Shell end-to-end flow', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      const TeraApp(initialRoute: AppRoutes.register),
-    );
+    await tester.pumpWidget(const TeraApp(initialRoute: AppRoutes.register));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextFormField);
@@ -123,9 +118,8 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    ScaffoldMessenger.of(
-      tester.element(find.byType(Scaffold)),
-    ).hideCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+        .hideCurrentSnackBar();
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Verifikasi & Masuk'));
@@ -165,9 +159,8 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    ScaffoldMessenger.of(
-      tester.element(find.byType(Scaffold)),
-    ).hideCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+        .hideCurrentSnackBar();
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Verifikasi & Atur Sandi'));
@@ -182,9 +175,8 @@ void main() {
     await tester.enterText(passwordFields.at(1), 'SandiBaru2025');
     await tester.pumpAndSettle();
 
-    ScaffoldMessenger.of(
-      tester.element(find.byType(Scaffold)),
-    ).hideCurrentSnackBar();
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+        .hideCurrentSnackBar();
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Simpan Kata Sandi Baru'));
@@ -201,9 +193,7 @@ void main() {
   ) async {
     var openedCart = false;
     await tester.pumpWidget(
-      MaterialApp(
-        home: UnitCatalogScreen(onOpenCart: () => openedCart = true),
-      ),
+      MaterialApp(home: UnitCatalogScreen(onOpenCart: () => openedCart = true)),
     );
 
     expect(find.text('12 model'), findsOneWidget);
@@ -237,9 +227,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: CartScreen(onExploreCatalog: () {}),
-      ),
+      MaterialApp(home: CartScreen(onExploreCatalog: () {})),
     );
 
     expect(find.text('Rp 71.400.000'), findsOneWidget);
@@ -286,9 +274,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: CartScreen(onExploreCatalog: () {}),
-      ),
+      MaterialApp(home: CartScreen(onExploreCatalog: () {})),
     );
 
     expect(find.text('Kelengkapan Profil B2B Dibutuhkan'), findsOneWidget);
@@ -350,15 +336,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ringkasan Riwayat'), findsOneWidget);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(Scaffold).first),
-      ).hideCurrentSnackBar();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first))
+          .hideCurrentSnackBar();
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('SLA').first);
       await tester.tap(find.text('SLA').first);
       await tester.pumpAndSettle();
-      expect(find.text('Laporkan Gangguan / Klaim Garansi SLA'), findsOneWidget);
+      expect(
+        find.text('Laporkan Gangguan / Klaim Garansi SLA'),
+        findsOneWidget,
+      );
       expect(find.text('KONTRAK AKTIF & PERANGKAT TERDAMPAK'), findsOneWidget);
       expect(find.text('Kirim Tiket SLA'), findsOneWidget);
     },
