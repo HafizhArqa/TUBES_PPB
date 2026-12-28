@@ -155,15 +155,13 @@ class OtpDigitFieldState extends State<OtpDigitField> {
                   duration: const Duration(milliseconds: 140),
                   height: boxHeight,
                   decoration: BoxDecoration(
-                    color: isFocused
-                        ? TeraColors.cardBg
-                        : TeraColors.inputFill,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(
                       isCompact ? 10 : TeraRadius.input,
                     ),
                     border: isFocused
                         ? Border.all(
-                            color: TeraColors.primaryBlue,
+                            color: const Color(0xFF60A5FA),
                             width: 2,
                           )
                         : null,
