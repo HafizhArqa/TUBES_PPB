@@ -7,8 +7,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'constants/app_colors.dart';
 import 'core/api/mock_tera_repository.dart';
+import 'core/api/nestjs_tera_repository.dart';
 import 'core/api/supabase_tera_repository.dart';
 import 'core/api/tera_repository.dart';
+import 'core/config/api_config.dart';
 import 'core/config/supabase_config.dart';
 import 'core/router/app_router.dart';
 import 'core/state/auth_store.dart';
@@ -27,11 +29,19 @@ import 'shared/widgets/tera_curved_bottom_nav_bar.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: SupabaseConfig.url,
-    publishableKey: SupabaseConfig.publishableKey,
-  );
-  runApp(TeraApp(repository: SupabaseTeraRepository()));
+
+  final TeraRepository repository;
+  if (ApiConfig.useSupabaseBackend) {
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.publishableKey,
+    );
+    repository = SupabaseTeraRepository();
+  } else {
+    repository = NestJsTeraRepository();
+  }
+
+  runApp(TeraApp(repository: repository));
 }
 
 /// Alias preserved for compatibility with widget tests referencing `MyApp`.
